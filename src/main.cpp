@@ -11,6 +11,7 @@
 
 #include "WebServer.h"
 #include "EventManager.h"
+#include "MqttTopic.h"
 
 #include "HADevice.h"
 #include "Light.h"
@@ -75,7 +76,6 @@ HADevice **haDevices = NULL;
 
 //ETHERNET variables
 byte mac[6];
-IPAddress ip;
 bool dhcpInUse = false;
 VerySimpleTimer dhcpRetryTimer;
 
@@ -487,9 +487,9 @@ bool mqttConnect()
 
 void mqttCallback(char *topic, uint8_t *payload, unsigned int length)
 {
-  char *relevantPartOfTopic = topic + strlen(config.mqtt.baseTopic);
-  if (config.mqtt.baseTopic[strlen(config.mqtt.baseTopic) - 1] != '/')
-    relevantPartOfTopic++;
+  const char *relevantPartOfTopic = mqttRemoveBaseTopic(topic, config.mqtt.baseTopic);
+  if (!relevantPartOfTopic)
+    return;
 
   bool messageHandled = false;
 
@@ -618,11 +618,8 @@ void loop()
   //while MQTTconnected and publish works and there is an event to send
   while (mqttClient.connected() && publishSucceeded && (evtToSend = eventManager.available()))
   {
-    //build complete topic in globalBuffer : baseTopic(with ending /) + topic in the event
-    strcpy(globalBuffer, config.mqtt.baseTopic);
-    if (globalBuffer[strlen(globalBuffer) - 1] != '/')
-      strcat_P(globalBuffer, PSTR("/"));
-    strcat(globalBuffer, evtToSend->topic);
+    //build complete topic in globalBuffer : baseTopic + topic in the event
+    mqttBuildTopic(globalBuffer, sizeof(globalBuffer), config.mqtt.baseTopic, evtToSend->topic);
     //publish
     if ((publishSucceeded = mqttClient.publish(globalBuffer, evtToSend->payload)))
       evtToSend->sent = true; //if that works, then tag event as sent

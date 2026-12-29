@@ -7,15 +7,16 @@ void DigitalOut::on()
     Serial.print(F("[DigitalOut] "));
     Serial.print(_id);
     Serial.println(F(" : ON"));
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), "1");
+    publishState("1");
 }
+
 void DigitalOut::off()
 {
     digitalWrite(_pinOut, (_invertOutput ? HIGH : LOW));
     Serial.print(F("[DigitalOut] "));
     Serial.print(_id);
     Serial.println(F(" : OFF"));
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), "0");
+    publishState("0");
 }
 
 DigitalOut::DigitalOut(JsonVariant config, EventManager *evtMgr)
@@ -28,7 +29,7 @@ DigitalOut::DigitalOut(JsonVariant config, EventManager *evtMgr)
 
     //call Init
     init(config["id"].as<const char *>(), config["pin"].as<uint8_t>(), config["invert"].as<bool>(), evtMgr);
-};
+}
 
 void DigitalOut::init(const char *id, uint8_t pinOut, bool invertOutput, EventManager *evtMgr)
 {
@@ -63,51 +64,28 @@ void DigitalOut::init(const char *id, uint8_t pinOut, bool invertOutput, EventMa
     _initialized = true;
 
     //Initialization publish
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), "0");
-};
+    publishState("0");
+}
 
-void DigitalOut::mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic)
+void DigitalOut::onCommand(const uint8_t *payload, unsigned int length)
 {
-    char *completeTopic = new char[strlen(baseTopic) + 1 + strlen(_id) + 8 + 1]; // /command
-    strcpy(completeTopic, baseTopic);
-    if (baseTopic[strlen(baseTopic) - 1] != '/')
-        strcat(completeTopic, "/");
-    strcat(completeTopic, _id);
-    strcat_P(completeTopic, PSTR("/command"));
-    mqttClient.subscribe(completeTopic);
-    delete[] completeTopic;
-};
+    if (length != 1)
+        return;
 
-bool DigitalOut::mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length)
-{
-    //if relevantPartOfTopic starts with id of this device ending with '/'
-    if (!strncmp(relevantPartOfTopic, _id, strlen(_id)) && relevantPartOfTopic[strlen(_id)] == '/')
+    switch (payload[0])
     {
-        //if topic finishes by '/command'
-        if (!strcmp_P(relevantPartOfTopic + strlen(relevantPartOfTopic) - 8, PSTR("/command")))
-        {
-            if (length == 1)
-            {
-                switch (payload[0])
-                {
-                //0 requested
-                case '0':
-                    off();
-                    break;
-                //1 requested
-                case '1':
-                    on();
-                    break;
-                }
-            }
-        }
-
-        return true;
+    //0 requested
+    case '0':
+        off();
+        break;
+    //1 requested
+    case '1':
+        on();
+        break;
     }
-    return false;
-};
+}
 
 bool DigitalOut::run()
 {
     return false;
-};
+}

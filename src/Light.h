@@ -24,11 +24,12 @@ private:
   void off();
   void toggle();
 
+protected:
+  void onCommand(const uint8_t *payload, unsigned int length) override;
+
 public:
   Light(JsonVariant config, EventManager *evtMgr);
   void init(const char *id, uint8_t pinBtn, uint8_t pinLight, bool pushButtonMode, bool invertOutput, EventManager *evtMgr);
-  void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic) override;
-  bool mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length) override;
   bool run() override;
 };
 

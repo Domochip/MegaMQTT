@@ -34,8 +34,8 @@ void PilotWire::setOrder(uint8_t order)
     Serial.println(_currentOrder);
 
     //Publish new Order back
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), String(_currentOrder).c_str());
-};
+    publishState(String(_currentOrder).c_str());
+}
 
 PilotWire::PilotWire(JsonVariant config, EventManager *evtMgr)
 {
@@ -53,7 +53,8 @@ PilotWire::PilotWire(JsonVariant config, EventManager *evtMgr)
 
     //call Init with parsed values
     init(config["id"].as<const char *>(), config["pins"][0].as<uint8_t>(), config["pins"][1].as<uint8_t>(), config["invert"].as<bool>(), evtMgr);
-};
+}
+
 void PilotWire::init(const char *id, uint8_t pinPos, uint8_t pinNeg, bool invertOutput, EventManager *evtMgr)
 {
     Serial.print(F("[PilotWire] Init("));
@@ -93,51 +94,17 @@ void PilotWire::init(const char *id, uint8_t pinPos, uint8_t pinNeg, bool invert
     _initialized = true;
 
     //Initialization publish
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), "51");
-};
-void PilotWire::mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic)
+    publishState("51");
+}
+
+void PilotWire::onCommand(const uint8_t *payload, unsigned int length)
 {
-    char *completeTopic = new char[strlen(baseTopic) + 1 + strlen(_id) + 8 + 1]; // /command
-    strcpy(completeTopic, baseTopic);
-    if (baseTopic[strlen(baseTopic) - 1] != '/')
-        strcat(completeTopic, "/");
-    strcat(completeTopic, _id);
-    strcat_P(completeTopic, PSTR("/command"));
-    mqttClient.subscribe(completeTopic);
-    delete[] completeTopic;
-};
-bool PilotWire::mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length)
-{
-    //if relevantPartOfTopic starts with id of this device ending with '/'
-    if (!strncmp(relevantPartOfTopic, _id, strlen(_id)) && relevantPartOfTopic[strlen(_id)] == '/')
-    {
-        //if topic finishes by '/command'
-        if (!strcmp_P(relevantPartOfTopic + strlen(relevantPartOfTopic) - 8, PSTR("/command")))
-        {
+    uint16_t newOrder;
+    if (parseNumber(payload, length, 2, newOrder))
+        setOrder(newOrder);
+}
 
-            //Check Payload
-            if (length == 0)
-                return true;
-            if (length > 0 && (payload[0] < '0' || payload[0] > '9'))
-                return true;
-            if (length > 1 && (payload[1] < '0' || payload[1] > '9'))
-                return true;
-            if (length > 2)
-                return true;
-
-            //convert to number
-            uint8_t newOrder = payload[0] - '0';
-            if (length > 1)
-                newOrder = newOrder * 10 + (payload[1] - '0');
-
-            setOrder(newOrder);
-        }
-
-        return true;
-    }
-    return false;
-};
 bool PilotWire::run()
 {
     return false;
-};
+}

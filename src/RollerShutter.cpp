@@ -85,7 +85,7 @@ void RollerShutter::stop()
     Serial.println('%');
 
     //Send new position through MQTT
-    _evtMgr->addEvent((String(_id) + F("/state")).c_str(), String(round(_currentPosition)).c_str());
+    publishState(String(round(_currentPosition)).c_str());
 }
 
 RollerShutter::RollerShutter(JsonVariant config, EventManager *evtMgr)
@@ -180,80 +180,42 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
     _outputTimer.setOnceTimeout(1000UL * _travelTime);
 }
 
-void RollerShutter::mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic)
+void RollerShutter::onCommand(const uint8_t *payload, unsigned int length)
 {
-    char *completeTopic = new char[strlen(baseTopic) + 1 + strlen(_id) + 8 + 1]; // /command
-    strcpy(completeTopic, baseTopic);
-    if (baseTopic[strlen(baseTopic) - 1] != '/')
-        strcat(completeTopic, "/");
-    strcat(completeTopic, _id);
-    strcat_P(completeTopic, PSTR("/command"));
-    mqttClient.subscribe(completeTopic);
-    delete[] completeTopic;
-}
+    uint16_t requestedPosition;
+    if (!parseNumber(payload, length, 3, requestedPosition))
+        return;
 
-bool RollerShutter::mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length)
-{
-    //if relevantPartOfTopic starts with id of this device ending with '/'
-    if (!strncmp(relevantPartOfTopic, _id, strlen(_id)) && relevantPartOfTopic[strlen(_id)] == '/')
+    //fix too wide value
+    if (requestedPosition > 100)
+        requestedPosition = 100;
+
+    //if roller is moving, then stop it (and then current Position will be refreshed)
+    if (_isMoving != No)
     {
-        //if topic finishes by '/command'
-        if (!strcmp_P(relevantPartOfTopic + strlen(relevantPartOfTopic) - 8, PSTR("/command")))
-        {
-            //Check Payload
-            if (length == 0)
-                return true;
-            if (length > 0 && (payload[0] < '0' || payload[0] > '9'))
-                return true;
-            if (length > 1 && (payload[1] < '0' || payload[1] > '9'))
-                return true;
-            if (length > 2 && (payload[2] < '0' || payload[2] > '9'))
-                return true;
-            if (length > 3)
-                return true;
-
-            //Convert requested position
-            uint16_t requestedPosition = payload[0] - '0';
-            if (length > 1)
-                requestedPosition = requestedPosition * 10 + (payload[1] - '0');
-            if (length > 2)
-                requestedPosition = requestedPosition * 10 + (payload[2] - '0');
-
-            //fix too wide value
-            if (requestedPosition > 100)
-                requestedPosition = 100;
-
-            //if roller is moving, then stop it (and then current Position will be refreshed)
-            if (_isMoving != No)
-            {
-                stop();
-                _outputTimer.stop();
-            }
-
-            //if requested is higher than current
-            if (requestedPosition > _currentPosition)
-            {
-                //Go Up for the right duration
-                goUp();
-                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (((float)requestedPosition) - _currentPosition));
-            }
-            else
-            {
-                //else Go Down for the right duration
-                goDown();
-                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (_currentPosition - requestedPosition));
-            }
-
-            Serial.print(F("[RollerShutter] "));
-            Serial.print(_id);
-            Serial.print(F(" is going to "));
-            Serial.print(requestedPosition);
-            Serial.println('%');
-        }
-
-        return true;
+        stop();
+        _outputTimer.stop();
     }
-    return false;
+
+    //if requested is higher than current
+    if (requestedPosition > _currentPosition)
+    {
+        //Go Up for the right duration
+        goUp();
+        _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (((float)requestedPosition) - _currentPosition));
+    }
+    else
+    {
+        //else Go Down for the right duration
+        goDown();
+        _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (_currentPosition - requestedPosition));
+    }
+
+    Serial.print(F("[RollerShutter] "));
+    Serial.print(_id);
+    Serial.print(F(" is going to "));
+    Serial.print(requestedPosition);
+    Serial.println('%');
 }
 
 bool RollerShutter::run()
@@ -339,4 +301,4 @@ bool RollerShutter::run()
 
     //if roller is moving, we need to watch closely for buttons and timer end
     return _isMoving != No;
-};
+}

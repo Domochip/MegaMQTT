@@ -20,9 +20,22 @@ protected:
   bool isPinAvailable(uint8_t pinNumber);
   bool setId(const char *id);
 
+  //publish value to ID/state
+  void publishState(const char *value);
+
+  //convert a payload made of 1 to maxDigits digits, return false if payload is something else
+  static bool parseNumber(const uint8_t *payload, unsigned int length, uint8_t maxDigits, uint16_t &value);
+
+  //does this device listen to ID/command
+  virtual bool hasCommand() { return true; }
+  //called when a message is received on ID/command
+  virtual void onCommand(const uint8_t *payload, unsigned int length) {}
+
 public:
-  virtual void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic) = 0;
-  virtual bool mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length) = 0;
+  void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic);
+  //return true if the message was for this device
+  bool mqttCallback(const char *relevantPartOfTopic, const uint8_t *payload, unsigned int length);
+  //return true if a time critical operation is in progress
   virtual bool run() = 0;
 };
 

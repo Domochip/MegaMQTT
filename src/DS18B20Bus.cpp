@@ -135,8 +135,8 @@ void DS18B20Bus::readAndPublishTemperatures()
         }
     }
 
-    byte data[12];           //buffer that receive scratchpad
-    char romCodeA[17] = {0}; //to convert ROMCode to char*
+    byte data[12]; //buffer that receive scratchpad
+    char topic[sizeof(EventManager::Event::topic)];
     //now read all temperatures
     for (byte i = 0; i < nbROMCode; i++)
     {
@@ -170,11 +170,10 @@ void DS18B20Bus::readAndPublishTemperatures()
                                     // default is 12 bit resolution, 750 ms conversion time
             }
 
-            //convert ROMCode to char*
-            sprintf_P(romCodeA, PSTR("%02x%02x%02x%02x%02x%02x%02x%02x"), romCodes[i][0], romCodes[i][1], romCodes[i][2], romCodes[i][3], romCodes[i][4], romCodes[i][5], romCodes[i][6], romCodes[i][7]);
-
             //Send temperature through MQTT (final temperature is raw/16)
-            _evtMgr->addEvent((String(_id) + F("/temperatures/") + romCodeA + F("/temperature")).c_str(), String((float)raw / 16.0, 2).c_str());
+            byte *rom = romCodes[i];
+            snprintf_P(topic, sizeof(topic), PSTR("%s/temperatures/%02x%02x%02x%02x%02x%02x%02x%02x/temperature"), _id, rom[0], rom[1], rom[2], rom[3], rom[4], rom[5], rom[6], rom[7]);
+            _evtMgr->addEvent(topic, String((float)raw / 16.0, 2).c_str());
         }
     }
 
@@ -194,7 +193,7 @@ DS18B20Bus::DS18B20Bus(JsonVariant config, EventManager *evtMgr) : _oneWire(-1)
 
     //call Init
     init(config["id"].as<const char *>(), config["pin"].as<uint8_t>(), evtMgr);
-};
+}
 
 void DS18B20Bus::init(const char *id, uint8_t pinOneWire, EventManager *evtMgr)
 {
@@ -227,13 +226,8 @@ void DS18B20Bus::init(const char *id, uint8_t pinOneWire, EventManager *evtMgr)
     //start convert of temperature
     startConvertT();
     _timer.setOnceTimeout(800);
-};
+}
 
-void DS18B20Bus::mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic){};
-bool DS18B20Bus::mqttCallback(char *relevantPartOfTopic, uint8_t *payload, unsigned int length)
-{
-    return false;
-};
 bool DS18B20Bus::run()
 {
     if (_timer.isTimeoutOver())
@@ -256,4 +250,4 @@ bool DS18B20Bus::run()
         }
     }
     return false;
-};
+}
