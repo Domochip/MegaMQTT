@@ -19,12 +19,12 @@
 #include "DigitalOut.h"
 
 //Web Resources
-#include "data\pure-min.css.gz.h"
-#include "data\side-menu.css.gz.h"
-#include "data\side-menu.js.gz.h"
-#include "data\index.html.gz.h"
-#include "data\status0.html.gz.h"
-#include "data\config0.html.gz.h"
+#include "data/pure-min.css.gz.h"
+#include "data/side-menu.css.gz.h"
+#include "data/side-menu.js.gz.h"
+#include "data/index.html.gz.h"
+#include "data/status0.html.gz.h"
+#include "data/config0.html.gz.h"
 
 #define VERSION "1.1"
 
@@ -408,31 +408,10 @@ void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char
       }
       else
       {
-        switch (jsonError.code())
-        {
-        case DeserializationError::Code::IncompleteInput:
-          Serial.println(F("[WebServerCallback] Received JSON Config file parse failed : IncompleteInput"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : IncompleteInput"));
-          break;
-        case DeserializationError::Code::InvalidInput:
-          Serial.println(F("[WebServerCallback] Received JSON Config file parse failed : InvalidInput"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : InvalidInput"));
-          break;
-        case DeserializationError::Code::NoMemory:
-          Serial.println(F("[WebServerCallback] Received JSON Config file parse failed : NoMemory"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : NoMemory"));
-          break;
-        case DeserializationError::Code::NotSupported:
-          Serial.println(F("[WebServerCallback] Received JSON Config file parse failed : NotSupported"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : NotSupported"));
-          break;
-        case DeserializationError::Code::TooDeep:
-          Serial.println(F("[WebServerCallback] Received JSON Config file parse failed : TooDeep"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : TooDeep"));
-          break;
-        default:
-          break;
-        }
+        Serial.print(F("[WebServerCallback] Received JSON Config file parse failed : "));
+        Serial.println(jsonError.f_str());
+        webClient.print(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : "));
+        webClient.println(jsonError.f_str());
       }
     }
   }

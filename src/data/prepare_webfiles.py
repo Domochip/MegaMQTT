@@ -40,4 +40,4 @@ def convert_all_webfiles(dir):
             convert_file_to_cppheader(file)
     os.chdir(curentDir)
 
-convert_all_webfiles(r'.\src\data')
+convert_all_webfiles(os.path.join('.','src','data'))
