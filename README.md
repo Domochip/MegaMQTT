@@ -177,7 +177,7 @@ MQTT publication :
 
 |topic|data|Description|
 |--|--|--|
-|{MQTT BaseTopic}/temperatures/{ROMCode}/temperature|-55.00->125.00|temperature (°C)|
+|{MQTT BaseTopic}/{HADevice ID}/temperatures/{ROMCode}/temperature|-55.00->125.00|temperature (°C)|
 
 If multiple sensors are on the Bus, all temperatures are published.  
 

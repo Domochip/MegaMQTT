@@ -13,10 +13,10 @@ class EventManager
 public:
   typedef struct
   {
-    char topic[16 + 1 + 5 + 1]; //id(16)+/+state(longest topic for now)+0
-    char payload[7];            //-10.25 (longest payload for now) (°C)
-    bool sent;                  //event sent to HA or not
-    byte retryLeft;             //number of retries left to send event to Home Automation
+    char topic[16 + 14 + 16 + 12 + 1]; //id(16)+/temperatures/+ROMCode(16)+/temperature(longest topic for now)+0
+    char payload[7]; //-10.25 (longest payload for now) (°C)
+    bool sent;       //event sent to HA or not
+    byte retryLeft;  //number of retries left to send event to Home Automation
   } Event;
 
 private:

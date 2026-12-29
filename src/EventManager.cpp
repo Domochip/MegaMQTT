@@ -13,8 +13,8 @@ EventManager::EventManager()
 
 void EventManager::addEvent(const char *topic, const char *payload)
 {
-    strncpy(_eventsList[_nextEventPos].topic, topic, sizeof(Event::topic));
-    strncpy(_eventsList[_nextEventPos].payload, payload, sizeof(Event::payload));
+    strlcpy(_eventsList[_nextEventPos].topic, topic, sizeof(Event::topic));
+    strlcpy(_eventsList[_nextEventPos].payload, payload, sizeof(Event::payload));
     _eventsList[_nextEventPos].sent = false;
     _eventsList[_nextEventPos].retryLeft = MAX_RETRY_NUMBER;
 

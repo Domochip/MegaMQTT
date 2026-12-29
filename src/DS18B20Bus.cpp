@@ -141,7 +141,7 @@ void DS18B20Bus::readAndPublishTemperatures()
     for (byte i = 0; i < nbROMCode; i++)
     {
         //if read of scratchpad (3 try inside function)
-        if (!readScratchPad(romCodes[i], data))
+        if (readScratchPad(romCodes[i], data))
         {
             // Convert the data to actual temperature
             // because the result is a 16 bit signed integer, it should

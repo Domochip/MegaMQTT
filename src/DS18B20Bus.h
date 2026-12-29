@@ -9,7 +9,7 @@
 //VCC need to be provided to sensors (3 wires connected : GND,DATA,VCC)
 
 //MQTT publish :
-//  /temperatures/{ROMCode}/temperature
+//  ID/temperatures/{ROMCode}/temperature
 //    19.25
 
 #define PUBLISH_PERIOD 60 //seconds between each convert+publish
