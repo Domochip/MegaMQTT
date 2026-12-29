@@ -43,6 +43,15 @@ public:
   bool mqttCallback(const char *relevantPartOfTopic, const uint8_t *payload, unsigned int length);
   void publishCurrentState();
 
+  const char *getId() { return _id; }
+  bool isInitialized() { return _initialized; }
+
+  //Home Assistant discovery : describe an entity of this device ("~" is baseTopic/ID in topics)
+  // - fill specific fields in entity
+  // - fill subId if device owns multiple entities
+  // - return Home Assistant component name (in PROGMEM), or NULL if there is no entity for this index
+  virtual const char *describeEntity(uint8_t index, JsonObject entity, char (&subId)[17]) { return NULL; }
+
   //return true if a time critical operation is in progress
   virtual bool run() = 0;
 };

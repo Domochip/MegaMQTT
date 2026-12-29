@@ -11,6 +11,7 @@
 
 #include "WebServer.h"
 #include "ConfigCheck.h"
+#include "Discovery.h"
 #include "EventManager.h"
 #include "MqttTopic.h"
 
@@ -71,6 +72,7 @@ struct
     char username[16 + 1] = {0};
     char password[16 + 1] = {0};
     char baseTopic[16 + 1] = {0};
+    bool discovery = true; //Home Assistant discovery
   } mqtt;
 } config;
 
@@ -106,6 +108,7 @@ bool needMqttReconnect = false;
 VerySimpleTimer mqttReconnectTimer;
 //progress of the announce of HADevices, done after each connection
 uint8_t announceDevice = 0;
+uint8_t announceEntity = 0;
 
 //WATCHDOG variable
 uint32_t lastLoopStart = 0;
@@ -230,6 +233,11 @@ void configReadSystemAndMQTT(DynamicJsonDocument &configJSON)
     strcpy(config.mqtt.baseTopic, configJSON[F("MQTT")][F("baseTopic")].as<const char *>());
   Serial.print(F("[setup][Config] MQTT/baseTopic="));
   Serial.println(config.mqtt.baseTopic);
+
+  //read MQTT/discovery
+  config.mqtt.discovery = configJSON[F("MQTT")][F("discovery")] | config.mqtt.discovery;
+  Serial.print(F("[setup][Config] MQTT/discovery="));
+  Serial.println(config.mqtt.discovery);
 }
 
 void configSaveJsonToEEPROM(const char *json)
@@ -557,6 +565,7 @@ bool mqttConnect()
 
     //announce all HADevices again
     announceDevice = 0;
+    announceEntity = 0;
 
     for (uint8_t i = 0; i < nbHADevices; i++)
       if (haDevices[i])
@@ -579,7 +588,7 @@ void mqttCallback(char *topic, uint8_t *payload, unsigned int length)
       messageHandled = haDevices[i]->mqttCallback(relevantPartOfTopic, payload, length);
 }
 
-//Publish current state of HADevices, one device at a time
+//Announce HADevices to Home Assistant and publish their current state, one message at a time
 void mqttAnnounce()
 {
   if (announceDevice >= nbHADevices)
@@ -587,9 +596,32 @@ void mqttAnnounce()
 
   HADevice *device = haDevices[announceDevice];
 
+  if (device && config.mqtt.discovery)
+  {
+    char nodeId[22];
+    sprintf_P(nodeId, PSTR("megamqtt_%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    DiscoveryContext context = {nodeId, config.system.name, VERSION, config.mqtt.baseTopic};
+    char topic[DISCOVERY_TOPIC_SIZE];
+
+    DiscoveryResult result = buildDiscovery(*device, announceEntity, context, topic, globalBuffer, sizeof(globalBuffer));
+    if (result != DiscoveryNoMoreEntity)
+    {
+      announceEntity++;
+      //message is bigger than PubSubClient buffer, so send it in multiple parts
+      size_t length = strlen(globalBuffer);
+      if (result == DiscoveryTooBig || !mqttClient.beginPublish(topic, length, true) || mqttClient.write((const uint8_t *)globalBuffer, length) != length || !mqttClient.endPublish())
+      {
+        Serial.print(F("[MQTTAnnounce] Discovery failed : "));
+        Serial.println(device->getId());
+      }
+      return;
+    }
+  }
+
   if (device)
     device->publishCurrentState();
   announceDevice++;
+  announceEntity = 0;
 }
 
 bool mqttStart()

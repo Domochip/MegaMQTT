@@ -37,6 +37,7 @@ class PilotWire : public HADevice
   public:
     PilotWire(JsonVariant config, EventManager *evtMgr);
     void init(const char *id, uint8_t pinPos, uint8_t pinNeg, bool invertOutput, EventManager *evtMgr);
+    const char *describeEntity(uint8_t index, JsonObject entity, char (&subId)[17]) override;
     bool run() override;
 };
 

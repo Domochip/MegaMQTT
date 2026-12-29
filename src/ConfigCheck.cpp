@@ -67,6 +67,8 @@ bool checkConfig(JsonVariantConst config, char (&error)[CONFIG_ERROR_SIZE])
         problem = PSTR("MQTT/password is limited to 16 characters");
     else if (!isTextValid(mqtt[F("baseTopic")], 16))
         problem = PSTR("MQTT/baseTopic is limited to 16 characters");
+    else if (!isOptionalBool(mqtt[F("discovery")]))
+        problem = PSTR("MQTT/discovery must be true or false");
     else if (!devices.isNull() && !devices.is<JsonArrayConst>())
         problem = PSTR("HADevices must be a list");
     else if (devices.size() > 48)

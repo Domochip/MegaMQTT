@@ -109,6 +109,24 @@ void PilotWire::onPublishRequested()
     publishState(String(_currentOrder).c_str());
 }
 
+const char *PilotWire::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
+{
+    if (index > 0)
+        return NULL;
+
+    entity[F("cmd_t")] = F("~/command");
+    entity[F("stat_t")] = F("~/state");
+    JsonArray options = entity.createNestedArray(F("ops"));
+    options.add(F("Arrêt"));
+    options.add(F("Hors gel"));
+    options.add(F("Eco"));
+    options.add(F("Confort"));
+    //conversions between orders and options
+    entity[F("val_tpl")] = F("{% set v=value|int %}{{'Arrêt' if v<=10 else 'Hors gel' if v<=20 else 'Eco' if v<=50 else 'Confort'}}");
+    entity[F("cmd_tpl")] = F("{{{'Arrêt':0,'Hors gel':20,'Eco':50,'Confort':99}[value]}}");
+    return PSTR("select");
+}
+
 bool PilotWire::run()
 {
     return false;

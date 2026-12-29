@@ -56,6 +56,12 @@ void test_mqtt()
   ASSERT_CHECK("MQTT/baseTopic is limited to 16 characters", checkMqtt(R"({"hostname":"h","baseTopic":"ABCDEFGHIJKLMNOPQ"})"));
 }
 
+void test_mqtt_discovery()
+{
+  ASSERT_CHECK("OK", checkMqtt(R"({"hostname":"h","discovery":false})"));
+  ASSERT_CHECK("MQTT/discovery must be true or false", checkMqtt(R"({"hostname":"h","discovery":1})"));
+}
+
 void test_devices()
 {
   ASSERT_CHECK("OK", checkDevices("[]"));
@@ -86,6 +92,7 @@ int main()
   RUN_TEST(test_readme_example);
   RUN_TEST(test_system);
   RUN_TEST(test_mqtt);
+  RUN_TEST(test_mqtt_discovery);
   RUN_TEST(test_devices);
   RUN_TEST(test_pins);
   return UNITY_END();

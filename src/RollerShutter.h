@@ -62,6 +62,7 @@ protected:
 public:
   RollerShutter(JsonVariant config, EventManager *evtMgr);
   void init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, uint8_t pinRollerDir, uint8_t pinRollerPower, uint8_t travelTime, bool invertOutput, bool veluxType, EventManager *evtMgr);
+  const char *describeEntity(uint8_t index, JsonObject entity, char (&subId)[17]) override;
   bool run() override;
 };
 

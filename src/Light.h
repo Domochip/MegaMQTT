@@ -31,6 +31,7 @@ protected:
 public:
   Light(JsonVariant config, EventManager *evtMgr);
   void init(const char *id, uint8_t pinBtn, uint8_t pinLight, bool pushButtonMode, bool invertOutput, EventManager *evtMgr);
+  const char *describeEntity(uint8_t index, JsonObject entity, char (&subId)[17]) override;
   bool run() override;
 };
 

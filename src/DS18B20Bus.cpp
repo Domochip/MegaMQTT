@@ -235,6 +235,29 @@ void DS18B20Bus::init(const char *id, uint8_t pinOneWire, EventManager *evtMgr)
     _timer.setOnceTimeout(800);
 }
 
+const char *DS18B20Bus::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
+{
+    //each sensor is an entity
+    byte rom[8];
+    _oneWire.reset_search();
+    do
+    {
+        if (!searchTempSensor(rom))
+            return NULL;
+    } while (index--);
+
+    snprintf_P(subId, sizeof(subId), PSTR("%02x%02x%02x%02x%02x%02x%02x%02x"), rom[0], rom[1], rom[2], rom[3], rom[4], rom[5], rom[6], rom[7]);
+
+    char topic[2 + 13 + 16 + 12 + 1]; //~/temperatures/+ROMCode(16)+/temperature
+    snprintf_P(topic, sizeof(topic), PSTR("~/temperatures/%s/temperature"), subId);
+    entity[F("stat_t")] = topic;
+    entity[F("dev_cla")] = F("temperature");
+    entity[F("stat_cla")] = F("measurement");
+    entity[F("unit_of_meas")] = F("°C");
+    entity[F("exp_aft")] = PUBLISH_PERIOD * 3; //sensor is unavailable if it doesn't answer anymore
+    return PSTR("sensor");
+}
+
 bool DS18B20Bus::run()
 {
     if (_timer.isTimeoutOver())

@@ -111,9 +111,25 @@ Limits :
 |username|integer|(optional) MQTT username if required by broker|
 |password|integer|(optional) MQTT password if required by broker|
 |baseTopic|16 char|prefix used in all MQTT subscribe/publish|
+|discovery|boolean|(optional) false to disable Home Assistant discovery|
 
 All published messages are retained, so the last state of each HADevice is always available.  
 `{MQTT BaseTopic}/status` contains `online` or `offline` (published by the broker when the connection is lost).
+
+## Home Assistant
+
+HADevices are automatically added to Home Assistant if its MQTT integration uses the default discovery prefix (`homeassistant`) :
+
+|HADevice|Home Assistant entity|
+|--|--|
+|Light|light|
+|RollerShutter|cover|
+|DS18B20Bus|one temperature sensor for each DS18B20|
+|PilotWire|select (Arrêt, Hors gel, Eco, Confort)|
+|DigitalOut|switch|
+
+- a DS18B20 added on the bus is announced at next connection to the broker (restart the Mega to force it)
+- when a HADevice is removed, renamed or its type is changed, the old entity must be deleted by removing the retained message `homeassistant/+/megamqtt_{MAC address}/{HADevice ID}/config` from the broker
 
 ## HADevices
 

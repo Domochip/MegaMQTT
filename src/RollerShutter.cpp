@@ -293,6 +293,21 @@ void RollerShutter::onPublishRequested()
         publishState(String(round(_currentPosition)).c_str());
 }
 
+const char *RollerShutter::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
+{
+    if (index > 0)
+        return NULL;
+
+    entity[F("dev_cla")] = F("shutter");
+    entity[F("cmd_t")] = F("~/command");
+    entity[F("pl_open")] = F("100");
+    entity[F("pl_cls")] = F("0");
+    entity[F("pl_stop")] = F("s");
+    entity[F("pos_t")] = F("~/state");
+    entity[F("set_pos_t")] = F("~/command");
+    return PSTR("cover");
+}
+
 bool RollerShutter::run()
 {
     if (!_initialized)

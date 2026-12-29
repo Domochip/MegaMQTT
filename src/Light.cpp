@@ -121,6 +121,18 @@ void Light::onPublishRequested()
     publishState((digitalRead(_pinLight) == (_invertOutput ? HIGH : LOW)) ? "0" : "1");
 }
 
+const char *Light::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
+{
+    if (index > 0)
+        return NULL;
+
+    entity[F("cmd_t")] = F("~/command");
+    entity[F("stat_t")] = F("~/state");
+    entity[F("pl_on")] = F("1");
+    entity[F("pl_off")] = F("0");
+    return PSTR("light");
+}
+
 bool Light::run()
 {
     if (!_initialized)

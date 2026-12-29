@@ -35,6 +35,7 @@ class DS18B20Bus : public HADevice
   public:
     DS18B20Bus(JsonVariant config, EventManager *evtMgr);
     void init(const char *id, uint8_t pinOneWire, EventManager *evtMgr);
+    const char *describeEntity(uint8_t index, JsonObject entity, char (&subId)[17]) override;
     bool run() override;
 };
 
