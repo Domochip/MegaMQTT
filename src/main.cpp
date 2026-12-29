@@ -104,6 +104,8 @@ YieldingEthernetClient mqttEthClient;
 PubSubClient mqttClient;
 bool needMqttReconnect = false;
 VerySimpleTimer mqttReconnectTimer;
+//progress of the announce of HADevices, done after each connection
+uint8_t announceDevice = 0;
 
 //WATCHDOG variable
 uint32_t lastLoopStart = 0;
@@ -551,6 +553,9 @@ bool mqttConnect()
   //Subscribe to needed topic
   if (mqttClient.connected())
   {
+    //announce all HADevices again
+    announceDevice = 0;
+
     for (uint8_t i = 0; i < nbHADevices; i++)
       if (haDevices[i])
         haDevices[i]->mqttSubscribe(mqttClient, config.mqtt.baseTopic);
@@ -570,6 +575,19 @@ void mqttCallback(char *topic, uint8_t *payload, unsigned int length)
   for (uint8_t i = 0; i < nbHADevices && !messageHandled; i++)
     if (haDevices[i])
       messageHandled = haDevices[i]->mqttCallback(relevantPartOfTopic, payload, length);
+}
+
+//Publish current state of HADevices, one device at a time
+void mqttAnnounce()
+{
+  if (announceDevice >= nbHADevices)
+    return;
+
+  HADevice *device = haDevices[announceDevice];
+
+  if (device)
+    device->publishCurrentState();
+  announceDevice++;
 }
 
 bool mqttStart()
@@ -697,9 +715,12 @@ void loop()
     //build complete topic in globalBuffer : baseTopic + topic in the event
     mqttBuildTopic(globalBuffer, sizeof(globalBuffer), config.mqtt.baseTopic, evtToSend->topic);
     //publish
-    if ((publishSucceeded = mqttClient.publish(globalBuffer, evtToSend->payload)))
+    if ((publishSucceeded = mqttClient.publish(globalBuffer, evtToSend->payload, true)))
       evtToSend->sent = true; //if that works, then tag event as sent
     else
       evtToSend->retryLeft--; //else decrease retry count
   }
+  //when all events are sent, continue to announce HADevices
+  if (mqttClient.connected() && publishSucceeded)
+    mqttAnnounce();
 }

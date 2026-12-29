@@ -26,6 +26,7 @@ private:
 
 protected:
   void onCommand(const uint8_t *payload, unsigned int length) override;
+  void onPublishRequested() override;
 
 public:
   Light(JsonVariant config, EventManager *evtMgr);

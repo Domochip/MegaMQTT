@@ -195,6 +195,20 @@ void test_stop_command()
   ASSERT_EVENTS("R8/state=30", evtMgr);
 }
 
+void test_publish_current_state()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R9\",\"pins\":[42,43,44,45],\"travelTime\":10}", evtMgr);
+  rs.publishCurrentState(); //position is not known yet
+  ASSERT_EVENTS("", evtMgr);
+  runFor(rs, 10600);
+  takeEvents(evtMgr);
+  rs.publishCurrentState();
+  ASSERT_EVENTS("R9/state=0", evtMgr);
+  sendMessage(rs, "R9/command", "50");
+  rs.publishCurrentState(); //moving
+  ASSERT_EVENTS("", evtMgr);
+}
+
 int main()
 {
   UNITY_BEGIN();
@@ -207,5 +221,6 @@ int main()
   RUN_TEST(test_button_cancels_planned_movement);
   RUN_TEST(test_command_during_startup);
   RUN_TEST(test_stop_command);
+  RUN_TEST(test_publish_current_state);
   return UNITY_END();
 }

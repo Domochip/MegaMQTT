@@ -116,6 +116,11 @@ void Light::onCommand(const uint8_t *payload, unsigned int length)
     }
 }
 
+void Light::onPublishRequested()
+{
+    publishState((digitalRead(_pinLight) == (_invertOutput ? HIGH : LOW)) ? "0" : "1");
+}
+
 bool Light::run()
 {
     if (!_initialized)

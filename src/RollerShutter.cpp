@@ -286,6 +286,13 @@ void RollerShutter::runButton(Bounce &btn, Movement movement)
         stop();
 }
 
+void RollerShutter::onPublishRequested()
+{
+    //otherwise position will be published at the end of the movement
+    if (_ready && _isMoving == No)
+        publishState(String(round(_currentPosition)).c_str());
+}
+
 bool RollerShutter::run()
 {
     if (!_initialized)

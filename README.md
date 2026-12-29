@@ -112,6 +112,8 @@ Limits :
 |password|integer|(optional) MQTT password if required by broker|
 |baseTopic|16 char|prefix used in all MQTT subscribe/publish|
 
+All published messages are retained, so the last state of each HADevice is always available.  
+
 ## HADevices
 
 HADevices are "logical devices" like a Roller Shutter or a Light

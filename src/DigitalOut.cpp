@@ -85,6 +85,11 @@ void DigitalOut::onCommand(const uint8_t *payload, unsigned int length)
     }
 }
 
+void DigitalOut::onPublishRequested()
+{
+    publishState((digitalRead(_pinOut) == (_invertOutput ? HIGH : LOW)) ? "0" : "1");
+}
+
 bool DigitalOut::run()
 {
     return false;

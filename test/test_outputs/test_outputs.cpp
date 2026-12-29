@@ -136,6 +136,21 @@ void test_pilotwire()
   ASSERT_EVENTS("", evtMgr);
 }
 
+void test_publish_current_state()
+{
+  HADevice &out = *createDevice<DigitalOut>("{\"id\":\"D4\",\"pin\":24,\"invert\":true}", evtMgr);
+  HADevice &light = *createDevice<Light>("{\"id\":\"L3\",\"pins\":[25,26]}", evtMgr);
+  HADevice &pw = *createDevice<PilotWire>("{\"id\":\"PW1\",\"pins\":[27,28]}", evtMgr);
+  sendMessage(out, "D4/command", "1");
+  sendMessage(light, "L3/command", "1");
+  sendMessage(pw, "PW1/command", "15");
+  takeEvents(evtMgr);
+  out.publishCurrentState();
+  light.publishCurrentState();
+  pw.publishCurrentState();
+  ASSERT_EVENTS("D4/state=1 L3/state=1 PW1/state=15", evtMgr);
+}
+
 int main()
 {
   UNITY_BEGIN();
@@ -147,5 +162,6 @@ int main()
   RUN_TEST(test_light_switch);
   RUN_TEST(test_light_pushbutton);
   RUN_TEST(test_pilotwire);
+  RUN_TEST(test_publish_current_state);
   return UNITY_END();
 }

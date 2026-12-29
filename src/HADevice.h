@@ -30,6 +30,8 @@ protected:
   virtual bool hasCommand() { return true; }
   //called when a message is received on ID/command
   virtual void onCommand(const uint8_t *payload, unsigned int length) {}
+  //publish current state again (called after each connection to the broker)
+  virtual void onPublishRequested() {}
 
 public:
   //rules used to check configuration
@@ -39,6 +41,8 @@ public:
   void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic);
   //return true if the message was for this device
   bool mqttCallback(const char *relevantPartOfTopic, const uint8_t *payload, unsigned int length);
+  void publishCurrentState();
+
   //return true if a time critical operation is in progress
   virtual bool run() = 0;
 };

@@ -102,3 +102,9 @@ bool HADevice::mqttCallback(const char *relevantPartOfTopic, const uint8_t *payl
 
     return true;
 }
+
+void HADevice::publishCurrentState()
+{
+    if (_initialized)
+        onPublishRequested();
+}

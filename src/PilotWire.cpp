@@ -104,6 +104,11 @@ void PilotWire::onCommand(const uint8_t *payload, unsigned int length)
         setOrder(newOrder);
 }
 
+void PilotWire::onPublishRequested()
+{
+    publishState(String(_currentOrder).c_str());
+}
+
 bool PilotWire::run()
 {
     return false;
