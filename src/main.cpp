@@ -327,11 +327,11 @@ void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char
       uint16_t jsonSize;
 
       //define size of resultantJSON
-      sprintf_P(globalBuffer, PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%dd%02dh%02dm\"}"), config.system.name, VERSION, (minutes / 1440), (minutes / 60 % 24), (minutes % 60));
+      sprintf_P(globalBuffer, PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%ud%02uh%02um\"}"), config.system.name, VERSION, (uint16_t)(minutes / 1440), (uint16_t)(minutes / 60 % 24), (uint16_t)(minutes % 60));
       jsonSize = strlen(globalBuffer);
       //build Header+Content
       sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nCache-Control: no-cache\r\nContent-Type: text/json\r\nContent-Length: %d\r\n\r\n"), jsonSize);
-      sprintf_P(globalBuffer + strlen(globalBuffer), PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%dd%02dh%02dm\"}"), config.system.name, VERSION, (minutes / 1440), (minutes / 60 % 24), (minutes % 60));
+      sprintf_P(globalBuffer + strlen(globalBuffer), PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%ud%02uh%02um\"}"), config.system.name, VERSION, (uint16_t)(minutes / 1440), (uint16_t)(minutes / 60 % 24), (uint16_t)(minutes % 60));
       return404 = false;
     }
 
