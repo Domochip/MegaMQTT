@@ -3,10 +3,21 @@
 
 bool HADevice::_usedPins[54] = {false};
 
+bool HADevice::isIdValid(const char *id)
+{
+    return id && id[0] && strlen(id) < sizeof(_id) && !strpbrk(id, "/+#");
+}
+
+bool HADevice::isPinValid(long pinNumber)
+{
+    //0,1 : Serial ; 10 : Ethernet CS ; 50-53 : SPI
+    return pinNumber >= 2 && pinNumber <= 49 && pinNumber != 10;
+}
+
 //function used to check if a pin is available and mark it used for other checks
 bool HADevice::isPinAvailable(uint8_t pinNumber)
 {
-    if (pinNumber > 53)
+    if (!isPinValid(pinNumber))
     {
         Serial.print(F("[HADevice][ERROR]Incorrect pin number : "));
         Serial.println(pinNumber);
@@ -26,12 +37,12 @@ bool HADevice::isPinAvailable(uint8_t pinNumber)
     return false;
 }
 
-//check id then copy it (id must contain 1 to 16 characters)
+//check id then copy it
 bool HADevice::setId(const char *id)
 {
-    if (!id || !id[0] || strlen(id) >= sizeof(_id))
+    if (!isIdValid(id))
     {
-        Serial.println(F("[HADevice][ERROR]id must contain 1 to 16 characters"));
+        Serial.println(F("[HADevice][ERROR]id must contain 1 to 16 characters without / + #"));
         return false;
     }
 

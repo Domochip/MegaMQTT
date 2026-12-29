@@ -99,12 +99,12 @@ void test_light_switch()
 
 void test_light_pushbutton()
 {
-  HADevice &light = *createDevice<Light>("{\"id\":\"L2\",\"pins\":[10,11],\"pushbutton\":true}", evtMgr);
+  HADevice &light = *createDevice<Light>("{\"id\":\"L2\",\"pins\":[22,23],\"pushbutton\":true}", evtMgr);
   takeEvents(evtMgr);
-  board.level[10] = LOW;
+  board.level[22] = LOW;
   runFor(light, 100);
   ASSERT_EVENTS("", evtMgr);
-  board.level[10] = HIGH; //only release toggles the light
+  board.level[22] = HIGH; //only release toggles the light
   runFor(light, 100);
   ASSERT_EVENTS("L2/state=1", evtMgr);
 }

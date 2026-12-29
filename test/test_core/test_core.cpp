@@ -76,6 +76,7 @@ void test_id_length()
   ASSERT_EVENTS("ABCDEFGHIJKLMNOP/state=0", evtMgr);
   createDevice<DigitalOut>("{\"id\":\"ABCDEFGHIJKLMNOPQ\",\"pin\":41}", evtMgr);
   createDevice<DigitalOut>("{\"id\":\"\",\"pin\":41}", evtMgr);
+  createDevice<DigitalOut>("{\"id\":\"a/b\",\"pin\":41}", evtMgr);
   createDevice<DigitalOut>("{\"id\":12,\"pin\":41}", evtMgr);
   createDevice<DigitalOut>("{\"pin\":41}", evtMgr);
   ASSERT_EVENTS("", evtMgr);
@@ -84,10 +85,12 @@ void test_id_length()
 void test_pins()
 {
   EventManager evtMgr;
-  createDevice<DigitalOut>("{\"id\":\"A\",\"pin\":53}", evtMgr);
+  createDevice<DigitalOut>("{\"id\":\"A\",\"pin\":49}", evtMgr);
   ASSERT_EVENTS("A/state=0", evtMgr);
-  createDevice<DigitalOut>("{\"id\":\"B\",\"pin\":53}", evtMgr); //already used
+  createDevice<DigitalOut>("{\"id\":\"B\",\"pin\":49}", evtMgr); //already used
   createDevice<DigitalOut>("{\"id\":\"C\",\"pin\":54}", evtMgr); //doesn't exist
+  createDevice<DigitalOut>("{\"id\":\"D\",\"pin\":50}", evtMgr); //used by Ethernet
+  createDevice<DigitalOut>("{\"id\":\"E\",\"pin\":1}", evtMgr);  //used by Serial
   ASSERT_EVENTS("", evtMgr);
 }
 

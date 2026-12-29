@@ -32,6 +32,10 @@ protected:
   virtual void onCommand(const uint8_t *payload, unsigned int length) {}
 
 public:
+  //rules used to check configuration
+  static bool isIdValid(const char *id);  //1 to 16 characters without / + #
+  static bool isPinValid(long pinNumber); //exists and not used by Serial or Ethernet
+
   void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic);
   //return true if the message was for this device
   bool mqttCallback(const char *relevantPartOfTopic, const uint8_t *payload, unsigned int length);
