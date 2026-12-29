@@ -9,7 +9,7 @@ class VerySimpleTimer
     bool _active = false;
     bool _once = false;
     uint32_t _timeoutDuration = 0;
-    unsigned long _startMillis = 0;
+    uint32_t _startMillis = 0;
 
   public:
     void setOnceTimeout(uint32_t d);

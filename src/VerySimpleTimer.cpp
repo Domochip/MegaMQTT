@@ -22,7 +22,7 @@ void VerySimpleTimer::stop()
 };
 bool VerySimpleTimer::isTimeoutOver()
 {
-    if (_active && millis() - _startMillis >= _timeoutDuration)
+    if (_active && (uint32_t)(millis() - _startMillis) >= _timeoutDuration)
     {
         if (_once)
             _active = false;
