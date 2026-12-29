@@ -29,6 +29,7 @@ typedef bool boolean;
 #define sprintf_P sprintf
 #define snprintf_P snprintf
 #define strlcpy mockStrlcpy
+#define strlcpy_P mockStrlcpy
 
 //same behaviour as Arduino : returns a long
 #define round(x) ((x) >= 0 ? (long)((x) + 0.5) : (long)((x)-0.5))

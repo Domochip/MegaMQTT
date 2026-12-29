@@ -10,6 +10,7 @@
 #include "VerySimpleTimer.h"
 
 #include "WebServer.h"
+#include "ConfigCheck.h"
 #include "EventManager.h"
 #include "MqttTopic.h"
 
@@ -101,12 +102,12 @@ void softwareReset()
 bool configReadAndParseFromEEPROM(DynamicJsonDocument &configJSON, char *jsonBuffer, uint16_t jsonBufferSize)
 {
   uint16_t i = 0;
-  while (i < jsonBufferSize && EEPROM[i])
+  while (i < jsonBufferSize - 1 && EEPROM[i])
   {
     jsonBuffer[i] = EEPROM[i];
     i++;
   }
-  EEPROM[i] = 0;
+  jsonBuffer[i] = 0;
 
   DeserializationError jsonError = deserializeJson(configJSON, (const char *)jsonBuffer);
   if (jsonError)
@@ -176,9 +177,12 @@ void configReadSystemAndMQTT(DynamicJsonDocument &configJSON)
 
 void configSaveJsonToEEPROM(const char *json)
 {
-  for (uint16_t i = 0; i < strlen(json); i++)
-    EEPROM[i] = json[i];
-  EEPROM[strlen(json)] = 0;
+  uint16_t length = strlen(json);
+  for (uint16_t i = 0; i <= length; i++) //ending 0 included
+  {
+    EEPROM.update(i, json[i]);
+    wdt_reset(); //writing EEPROM is slow
+  }
 }
 
 void configCreateHADevices(DynamicJsonDocument &configJSON)
@@ -404,6 +408,14 @@ void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char
     //if JSON Config file POSTed
     if (!strcmp_P(requestURI, PSTR("/conf")))
     {
+      //if file is incomplete or can't be read back from EEPROM
+      if (!isFileContentReceived || strlen(fileContent) >= sizeof(globalBuffer))
+      {
+        Serial.println(F("[WebServerCallback] JSON Config file is incomplete or too big"));
+        webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file is incomplete or too big"));
+        return;
+      }
+
       struct GlobalBufferAllocator
       {
         void *allocate(size_t n)
@@ -425,10 +437,13 @@ void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char
       //if deserialization succeed
       if (!jsonError)
       {
-        if (configJSONInGlobalBuffer[F("System")][F("name")].isNull())
+        char configError[CONFIG_ERROR_SIZE];
+        if (!checkConfig(configJSONInGlobalBuffer.as<JsonVariantConst>(), configError))
         {
-          Serial.println(F("[WebServerCallback] System/name is missing from new JSON"));
-          webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nSystem/name is missing from JSON Config file"));
+          Serial.print(F("[WebServerCallback] JSON Config file refused : "));
+          Serial.println(configError);
+          webClient.print(F("HTTP/1.1 400 Bad Request\r\n\r\n"));
+          webClient.println(configError);
           return;
         }
 
@@ -454,6 +469,8 @@ void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char
         webClient.println(jsonError.f_str());
       }
     }
+    else
+      webClient.print(F("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
   }
 }
 

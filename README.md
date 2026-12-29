@@ -89,6 +89,12 @@ To configure your system, you need to provide it a configuration JSON file like 
 }
 ```
 
+The configuration is checked before being saved, and refused with an explanation if something is wrong.  
+Limits :
+- 1535 characters maximum (spaces and line breaks are removed by the web page)
+- usable pins are 2 to 49, except 10 (others are used by Serial and Ethernet), and each pin can be used only once
+- `id` of each HADevice must be unique, without `/`, `+` or `#`
+
 ## System
 
 |ID|Type/Size|Description|
