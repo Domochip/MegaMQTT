@@ -544,15 +544,17 @@ bool mqttConnect()
   char clientID[18];
   sprintf_P(clientID, PSTR("%02x:%02x:%02x:%02x:%02x:%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-  //Connect
-  if (!config.mqtt.username[0])
-    mqttClient.connect(clientID);
-  else
-    mqttClient.connect(clientID, config.mqtt.username, config.mqtt.password);
+  //Connect (broker will publish offline itself if connection is lost)
+  char statusTopic[sizeof(config.mqtt.baseTopic) + sizeof(STATUS_TOPIC)];
+  mqttBuildTopic(statusTopic, sizeof(statusTopic), config.mqtt.baseTopic, STATUS_TOPIC);
+  const bool useLogin = config.mqtt.username[0];
+  mqttClient.connect(clientID, useLogin ? config.mqtt.username : NULL, useLogin ? config.mqtt.password : NULL, statusTopic, 0, true, "offline");
 
   //Subscribe to needed topic
   if (mqttClient.connected())
   {
+    mqttClient.publish(statusTopic, "online", true);
+
     //announce all HADevices again
     announceDevice = 0;
 

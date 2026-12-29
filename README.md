@@ -113,6 +113,7 @@ Limits :
 |baseTopic|16 char|prefix used in all MQTT subscribe/publish|
 
 All published messages are retained, so the last state of each HADevice is always available.  
+`{MQTT BaseTopic}/status` contains `online` or `offline` (published by the broker when the connection is lost).
 
 ## HADevices
 
