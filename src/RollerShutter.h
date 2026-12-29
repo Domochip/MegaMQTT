@@ -15,6 +15,7 @@
 
 #define DEBOUNCE_INTERVAL 25
 #define LONGPRESS_THRESHOLD 1000
+#define REVERSE_PAUSE 500 //minimum time (ms) between a movement and the opposite one, to protect the motor
 
 class RollerShutter : public HADevice
 {
@@ -38,9 +39,21 @@ private:
   Movement _isMoving = No;
   VerySimpleTimer _outputTimer;
 
+  Movement _lastMovement = No; //last movement done
+  uint32_t _lastMovementEnd = 0;
+  Movement _nextMovement = No; //movement waiting for the end of REVERSE_PAUSE
+  uint32_t _nextDuration = 0;
+
+  bool _positionRequested = false; //position received while the shutter was not ready
+  uint8_t _requestedPosition = 0;
+
   void goDown();
   void goUp();
   void stop();
+  bool isReversePauseOver();
+  void start(Movement movement, uint32_t duration);
+  void goToPosition(uint8_t position);
+  void runButton(Bounce &btn, Movement movement);
 
 protected:
   void onCommand(const uint8_t *payload, unsigned int length) override;

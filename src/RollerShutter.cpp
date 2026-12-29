@@ -47,8 +47,13 @@ void RollerShutter::stop()
     if (!_initialized)
         return;
 
+    //forget movement waiting for its start
+    _nextMovement = No;
+
     if (_isMoving == No)
         return;
+
+    _outputTimer.stop();
 
     //Stop movement
     if (!_veluxType) //if normal Roller Shutter
@@ -76,6 +81,8 @@ void RollerShutter::stop()
     if (_currentPosition > 100.0)
         _currentPosition = 100.0;
 
+    _lastMovement = _isMoving;
+    _lastMovementEnd = millis();
     _isMoving = No;
 
     Serial.print(F("[RollerShutter] "));
@@ -86,6 +93,56 @@ void RollerShutter::stop()
 
     //Send new position through MQTT
     publishState(String(round(_currentPosition)).c_str());
+}
+
+bool RollerShutter::isReversePauseOver()
+{
+    return (uint32_t)(millis() - _lastMovementEnd) >= REVERSE_PAUSE;
+}
+
+//start a movement, or plan it if the motor just stopped in the opposite direction
+void RollerShutter::start(Movement movement, uint32_t duration)
+{
+    if (_lastMovement != No && _lastMovement != movement && !isReversePauseOver())
+    {
+        _nextMovement = movement;
+        _nextDuration = duration;
+        return;
+    }
+
+    _nextMovement = No;
+    if (movement == Up)
+        goUp();
+    else
+        goDown();
+    _outputTimer.setOnceTimeout(duration);
+}
+
+void RollerShutter::goToPosition(uint8_t position)
+{
+    //if roller is moving, then stop it (and then current Position will be refreshed)
+    stop();
+
+    float distance = position - _currentPosition;
+
+    //already there
+    if (distance > -0.5 && distance < 0.5)
+    {
+        publishState(String(round(_currentPosition)).c_str());
+        return;
+    }
+
+    //go to the right direction for the right duration
+    if (distance > 0)
+        start(Up, 10.0 * _travelTime * distance);
+    else
+        start(Down, -10.0 * _travelTime * distance);
+
+    Serial.print(F("[RollerShutter] "));
+    Serial.print(_id);
+    Serial.print(F(" is going to "));
+    Serial.print(position);
+    Serial.println('%');
 }
 
 RollerShutter::RollerShutter(JsonVariant config, EventManager *evtMgr)
@@ -174,10 +231,8 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
     _initialized = true;
 
     //Close completely the Roller to initialize position
-    //Go Down
-    goDown();
-    //during full travelTime, then we are Ready
-    _outputTimer.setOnceTimeout(1000UL * _travelTime);
+    //Go Down during full travelTime, then we are Ready
+    start(Down, 1000UL * _travelTime);
 }
 
 void RollerShutter::onCommand(const uint8_t *payload, unsigned int length)
@@ -190,32 +245,36 @@ void RollerShutter::onCommand(const uint8_t *payload, unsigned int length)
     if (requestedPosition > 100)
         requestedPosition = 100;
 
-    //if roller is moving, then stop it (and then current Position will be refreshed)
-    if (_isMoving != No)
+    //if shutter is not ready, position will be reached as soon as it is
+    if (!_ready)
     {
+        _positionRequested = true;
+        _requestedPosition = requestedPosition;
+        return;
+    }
+
+    goToPosition(requestedPosition);
+}
+
+void RollerShutter::runButton(Bounce &btn, Movement movement)
+{
+    if (!btn.update())
+        return;
+
+    //button just pressed
+    if (btn.fell())
+    {
+        //no movement is in progress or planned
+        if (_isMoving == No && _nextMovement == No)
+            //Start full travel time movement (even if we already are at 70%) //TODO maybe improved at a later time
+            start(movement, 1000UL * _travelTime);
+        else
+            stop();
+    }
+
+    //button just released AND press where longer than threshold
+    if (btn.rose() && btn.previousDuration() > LONGPRESS_THRESHOLD)
         stop();
-        _outputTimer.stop();
-    }
-
-    //if requested is higher than current
-    if (requestedPosition > _currentPosition)
-    {
-        //Go Up for the right duration
-        goUp();
-        _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (((float)requestedPosition) - _currentPosition));
-    }
-    else
-    {
-        //else Go Down for the right duration
-        goDown();
-        _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (_currentPosition - requestedPosition));
-    }
-
-    Serial.print(F("[RollerShutter] "));
-    Serial.print(_id);
-    Serial.print(F(" is going to "));
-    Serial.print(requestedPosition);
-    Serial.println('%');
 }
 
 bool RollerShutter::run()
@@ -223,82 +282,33 @@ bool RollerShutter::run()
     if (!_initialized)
         return false;
 
-    if (!_ready)
+    //if timer is over then Stop
+    if (_outputTimer.isTimeoutOver())
     {
-        if (_outputTimer.isTimeoutOver())
+        stop();
+
+        if (!_ready)
         {
-            stop();
             _ready = true;
             Serial.print(F("[RollerShutter] "));
             Serial.print(_id);
             Serial.println(F(" is ready"));
-        }
-        else
-            return false; //While RollerShutter going to be ready, we don't need TimeCritical Operation
-    }
 
-    //_btnUp state changed
-    if (_btnUp.update())
-    {
-        //btnUp just pressed
-        if (_btnUp.fell())
-        {
-            //no movement is in progress
-            if (_isMoving == No)
-            {
-                //Start movement
-                goUp();
-                //Start full travel time timer (even if we already are at 70%) //TODO maybe improved at a later time
-                _outputTimer.setOnceTimeout(1000UL * _travelTime);
-            }
-            else //movement already in progress
-            {
-                stop();
-                _outputTimer.stop();
-            }
-        }
-        //btnUp just released AND press where longer than threshold
-        if (_btnUp.rose() && _btnUp.previousDuration() > LONGPRESS_THRESHOLD)
-        {
-            //then stop
-            stop();
-            _outputTimer.stop();
+            if (_positionRequested)
+                goToPosition(_requestedPosition);
         }
     }
 
-    //_btnDown state changed
-    if (_btnDown.update())
-    {
-        //_btnDown just pressed
-        if (_btnDown.fell())
-        {
-            //no movement is in progress
-            if (_isMoving == No)
-            {
-                //Start movement
-                goDown();
-                //Start full travel time timer (even if we already are at 70%) //TODO maybe improved at a later time
-                _outputTimer.setOnceTimeout(1000UL * _travelTime);
-            }
-            else //movement already in progress
-            {
-                stop();
-                _outputTimer.stop();
-            }
-        }
-        //_btnDown just released AND press where longer than threshold
-        if (_btnDown.rose() && _btnDown.previousDuration() > LONGPRESS_THRESHOLD)
-        {
-            //then stop
-            stop();
-            _outputTimer.stop();
-        }
-    }
+    if (!_ready)
+        return false; //While RollerShutter going to be ready, we don't need TimeCritical Operation
 
-    //if timer is over then Stop
-    if (_outputTimer.isTimeoutOver())
-        stop();
+    runButton(_btnUp, Up);
+    runButton(_btnDown, Down);
 
-    //if roller is moving, we need to watch closely for buttons and timer end
-    return _isMoving != No;
+    //start planned movement
+    if (_nextMovement != No && isReversePauseOver())
+        start(_nextMovement, _nextDuration);
+
+    //if roller is moving (or is going to), we need to watch closely for buttons and timer end
+    return _isMoving != No || _nextMovement != No;
 }

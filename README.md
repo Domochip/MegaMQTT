@@ -146,7 +146,7 @@ JSON requirements :
 |id|16 char|unique identifier of this HADevice|
 |velux|boolean|(optional) true for Velux SSL or SML RollerShutter|
 |pins|4 integers|array of pin numbers : [buttonUp,buttonDown,Direction relay,Power relay]<br>(velux type : [buttonUp,buttonDown,Roller Up relay,Roller Down relay])|
-|travelTime|integer|time in seconds for your Shutter to open completely|
+|travelTime|integer|time in seconds for your Shutter to open completely (1 to 255)|
 |invert|boolean|(optional) true to invert output|
 
 MQTT publication :  
@@ -160,6 +160,9 @@ MQTT subscribtion :
 |topic|data|Description|
 |--|--|--|
 |{MQTT BaseTopic}/{HADevice ID}/command|0->100|Move the Roller Shutter to the desired position (%)|
+
+At startup, the Roller Shutter is closed completely to know its position. A command received meanwhile is executed just after.  
+To protect the motor, there is a pause of 0.5 second before reversing the movement.
 
 TODO : electric diagrams for normal and velux Roller Shutter
 
