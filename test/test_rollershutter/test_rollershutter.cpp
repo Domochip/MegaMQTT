@@ -1,0 +1,127 @@
+#include <unity.h>
+#include "TestHelpers.h"
+#include "RollerShutter.h"
+
+EventManager evtMgr;
+
+void setUp()
+{
+  board.now = 1000;
+  takeEvents(evtMgr);
+}
+void tearDown() {}
+
+void press(HADevice &device, uint8_t pin, uint32_t duration)
+{
+  board.level[pin] = LOW;
+  runFor(device, duration);
+  board.level[pin] = HIGH;
+  runFor(device, 50);
+}
+
+void test_closes_at_startup()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R0\",\"pins\":[2,3,4,5],\"travelTime\":10}", evtMgr);
+  TEST_ASSERT_EQUAL(LOW, board.level[4]);  //down
+  TEST_ASSERT_EQUAL(HIGH, board.level[5]); //power
+  runFor(rs, 9900);
+  TEST_ASSERT_EQUAL(HIGH, board.level[5]);
+  runFor(rs, 200);
+  TEST_ASSERT_EQUAL(LOW, board.level[5]);
+  ASSERT_EVENTS("R0/state=0", evtMgr);
+}
+
+void test_position_commands()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R1\",\"pins\":[6,7,8,9],\"travelTime\":10}", evtMgr);
+  runFor(rs, 10100);
+  takeEvents(evtMgr);
+
+  sendMessage(rs, "R1/command", "50");
+  TEST_ASSERT_EQUAL(HIGH, board.level[8]); //up
+  TEST_ASSERT_EQUAL(HIGH, board.level[9]);
+  TEST_ASSERT_TRUE(rs.run()); //time critical while moving
+  runFor(rs, 4900);
+  TEST_ASSERT_EQUAL(HIGH, board.level[9]);
+  runFor(rs, 200);
+  TEST_ASSERT_EQUAL(LOW, board.level[9]);
+  TEST_ASSERT_FALSE(rs.run());
+  ASSERT_EVENTS("R1/state=50", evtMgr);
+
+  sendMessage(rs, "R1/command", "20");
+  TEST_ASSERT_EQUAL(LOW, board.level[8]); //down
+  runFor(rs, 3100);
+  ASSERT_EVENTS("R1/state=20", evtMgr);
+
+  sendMessage(rs, "R1/command", "999"); //limited to 100
+  runFor(rs, 8100);
+  ASSERT_EVENTS("R1/state=100", evtMgr);
+
+  sendMessage(rs, "R1/command", "5x");
+  sendMessage(rs, "R1/command", "0000");
+  sendMessage(rs, "R1/command", "");
+  TEST_ASSERT_EQUAL(LOW, board.level[9]);
+  ASSERT_EVENTS("", evtMgr);
+}
+
+void test_long_travel_time()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R2\",\"pins\":[10,11,12,13],\"travelTime\":120}", evtMgr);
+  runFor(rs, 119900);
+  TEST_ASSERT_EQUAL(HIGH, board.level[13]);
+  runFor(rs, 200);
+  TEST_ASSERT_EQUAL(LOW, board.level[13]);
+  takeEvents(evtMgr);
+  sendMessage(rs, "R2/command", "100");
+  runFor(rs, 119900);
+  TEST_ASSERT_EQUAL(HIGH, board.level[13]);
+  runFor(rs, 200);
+  ASSERT_EVENTS("R2/state=100", evtMgr);
+}
+
+void test_buttons()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R3\",\"pins\":[14,15,16,17],\"travelTime\":10}", evtMgr);
+  runFor(rs, 10100);
+  takeEvents(evtMgr);
+
+  press(rs, 14, 200); //short press : complete movement
+  TEST_ASSERT_EQUAL(HIGH, board.level[17]);
+  runFor(rs, 10000);
+  TEST_ASSERT_EQUAL(LOW, board.level[17]);
+  ASSERT_EVENTS("R3/state=100", evtMgr);
+
+  press(rs, 15, 200);
+  runFor(rs, 2800);
+  press(rs, 14, 200); //any button stops a movement
+  TEST_ASSERT_EQUAL(LOW, board.level[17]);
+  ASSERT_EVENTS("R3/state=70", evtMgr);
+
+  press(rs, 15, 2000); //long press : moves until released
+  TEST_ASSERT_EQUAL(LOW, board.level[17]);
+  ASSERT_EVENTS("R3/state=50", evtMgr);
+}
+
+void test_velux_inverted()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R4\",\"pins\":[18,19,20,21],\"travelTime\":10,\"velux\":true,\"invert\":true}", evtMgr);
+  TEST_ASSERT_EQUAL(HIGH, board.level[20]); //up relay off
+  TEST_ASSERT_EQUAL(LOW, board.level[21]);  //down relay on
+  runFor(rs, 10100);
+  TEST_ASSERT_EQUAL(HIGH, board.level[20]);
+  TEST_ASSERT_EQUAL(HIGH, board.level[21]);
+  sendMessage(rs, "R4/command", "100");
+  TEST_ASSERT_EQUAL(LOW, board.level[20]);
+  TEST_ASSERT_EQUAL(HIGH, board.level[21]);
+}
+
+int main()
+{
+  UNITY_BEGIN();
+  RUN_TEST(test_closes_at_startup);
+  RUN_TEST(test_position_commands);
+  RUN_TEST(test_long_travel_time);
+  RUN_TEST(test_buttons);
+  RUN_TEST(test_velux_inverted);
+  return UNITY_END();
+}
