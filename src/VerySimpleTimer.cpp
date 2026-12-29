@@ -1,18 +1,19 @@
 #include "VerySimpleTimer.h"
 
-void VerySimpleTimer::setOnceTimeout(uint16_t d)
+void VerySimpleTimer::setOnceTimeout(uint32_t d)
 {
-    _once = true;
     setTimeout(d);
+    _once = true;
 };
-void VerySimpleTimer::setTimeout(uint16_t d)
+void VerySimpleTimer::setTimeout(uint32_t d)
 {
+    _once = false;
     _timeoutDuration = d;
     reset();
 };
 void VerySimpleTimer::reset()
 {
-    _nextMillis = millis() + _timeoutDuration;
+    _startMillis = millis();
     _active = true;
 };
 void VerySimpleTimer::stop()
@@ -21,12 +22,12 @@ void VerySimpleTimer::stop()
 };
 bool VerySimpleTimer::isTimeoutOver()
 {
-    if (_active && millis() > _nextMillis)
+    if (_active && millis() - _startMillis >= _timeoutDuration)
     {
         if (_once)
             _active = false;
         else
-            _nextMillis += _timeoutDuration;
+            _startMillis += _timeoutDuration;
 
         return true;
     }

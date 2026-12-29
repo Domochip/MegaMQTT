@@ -176,7 +176,7 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
     //Go Down
     goDown();
     //during full travelTime, then we are Ready
-    _outputTimer.setOnceTimeout(1000L * _travelTime);
+    _outputTimer.setOnceTimeout(1000UL * _travelTime);
 }
 
 void RollerShutter::mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic)
@@ -234,13 +234,13 @@ bool RollerShutter::mqttCallback(char *relevantPartOfTopic, uint8_t *payload, un
             {
                 //Go Up for the right duration
                 goUp();
-                _outputTimer.setTimeout(((uint16_t)_travelTime) * 10 * (((float)requestedPosition) - _currentPosition));
+                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (((float)requestedPosition) - _currentPosition));
             }
             else
             {
                 //else Go Down for the right duration
                 goDown();
-                _outputTimer.setTimeout(((uint16_t)_travelTime) * 10 * (_currentPosition - requestedPosition));
+                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 10 * (_currentPosition - requestedPosition));
             }
 
             Serial.print(F("[RollerShutter] "));
@@ -286,7 +286,7 @@ bool RollerShutter::run()
                 //Start movement
                 goUp();
                 //Start full travel time timer (even if we already are at 70%) //TODO maybe improved at a later time
-                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 1000);
+                _outputTimer.setOnceTimeout(1000UL * _travelTime);
             }
             else //movement already in progress
             {
@@ -315,7 +315,7 @@ bool RollerShutter::run()
                 //Start movement
                 goDown();
                 //Start full travel time timer (even if we already are at 70%) //TODO maybe improved at a later time
-                _outputTimer.setOnceTimeout(((uint16_t)_travelTime) * 1000);
+                _outputTimer.setOnceTimeout(1000UL * _travelTime);
             }
             else //movement already in progress
             {

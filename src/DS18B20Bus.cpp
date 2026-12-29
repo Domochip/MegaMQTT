@@ -244,7 +244,7 @@ bool DS18B20Bus::run()
             Serial.println(F(" is publishing"));
             _convertInProgress = false;
             readAndPublishTemperatures();
-            _timer.setOnceTimeout((uint16_t)PUBLISH_PERIOD * 1000 - 800);
+            _timer.setOnceTimeout(PUBLISH_PERIOD * 1000UL - 800);
         }
         else
         {
