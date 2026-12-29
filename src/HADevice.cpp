@@ -9,6 +9,7 @@ bool HADevice::isPinAvailable(uint8_t pinNumber)
     {
         Serial.print(F("[HADevice][ERROR]Incorrect pin number : "));
         Serial.println(pinNumber);
+        return false;
     }
     if (!_usedPins[pinNumber])
     {
