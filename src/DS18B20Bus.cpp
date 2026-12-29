@@ -205,15 +205,16 @@ void DS18B20Bus::init(const char *id, uint8_t pinOneWire, EventManager *evtMgr)
     Serial.print(pinOneWire);
     Serial.println(')');
 
+    //check and copy id
+    if (!setId(id))
+        return;
+
     //Check if pin is available
     if (!isPinAvailable(pinOneWire))
         return;
 
     //save EventManager
     _evtMgr = evtMgr;
-
-    //copy id
-    strcpy(_id, id);
 
     //Configure OneWire
     _oneWire.begin(pinOneWire);

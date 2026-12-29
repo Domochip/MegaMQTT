@@ -23,4 +23,17 @@ bool HADevice::isPinAvailable(uint8_t pinNumber)
     }
 
     return false;
-};
+}
+
+//check id then copy it (id must contain 1 to 16 characters)
+bool HADevice::setId(const char *id)
+{
+    if (!id || !id[0] || strlen(id) >= sizeof(_id))
+    {
+        Serial.println(F("[HADevice][ERROR]id must contain 1 to 16 characters"));
+        return false;
+    }
+
+    strcpy(_id, id);
+    return true;
+}

@@ -64,6 +64,10 @@ void PilotWire::init(const char *id, uint8_t pinPos, uint8_t pinNeg, bool invert
     Serial.print(pinNeg);
     Serial.println(')');
 
+    //check and copy id
+    if (!setId(id))
+        return;
+
     //Check if pins are available
     if (!isPinAvailable(pinPos))
         return;
@@ -72,9 +76,6 @@ void PilotWire::init(const char *id, uint8_t pinPos, uint8_t pinNeg, bool invert
 
     //save pointer to Eventmanager
     _evtMgr = evtMgr;
-
-    //copy id
-    strcpy(_id, id);
 
     //save pin numbers
     _pinPos = pinPos;

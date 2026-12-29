@@ -39,15 +39,16 @@ void DigitalOut::init(const char *id, uint8_t pinOut, bool invertOutput, EventMa
     Serial.print(pinOut);
     Serial.println(')');
 
+    //check and copy id
+    if (!setId(id))
+        return;
+
     //Check if pin is available
     if (!isPinAvailable(pinOut))
         return;
 
     //save EventManager
     _evtMgr = evtMgr;
-
-    //copy id
-    strcpy(_id, id);
 
     //save pin numbers
     _pinOut = pinOut;

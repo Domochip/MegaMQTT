@@ -131,6 +131,10 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
         Serial.print(F("velux"));
     Serial.println(F(") -> Closing Shutter to get it ready for operation"));
 
+    //check and copy id
+    if (!setId(id))
+        return;
+
     //Check if pins are available
     if (!isPinAvailable(pinBtnUp))
         return;
@@ -143,9 +147,6 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
 
     //save EventManager
     _evtMgr = evtMgr;
-
-    //copy id
-    strcpy(_id, id);
 
     //start buttons
     _btnUp.attach(pinBtnUp, INPUT_PULLUP);

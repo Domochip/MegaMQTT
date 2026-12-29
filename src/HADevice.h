@@ -18,6 +18,7 @@ protected:
   EventManager *_evtMgr = NULL;
 
   bool isPinAvailable(uint8_t pinNumber);
+  bool setId(const char *id);
 
 public:
   virtual void mqttSubscribe(PubSubClient &mqttClient, const char *baseTopic) = 0;

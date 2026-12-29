@@ -55,6 +55,10 @@ void Light::init(const char *id, uint8_t pinBtn, uint8_t pinLight, bool pushButt
     }
     Serial.println(')');
 
+    //check and copy id
+    if (!setId(id))
+        return;
+
     //Check if pins are available
     if (!isPinAvailable(pinBtn))
         return;
@@ -63,9 +67,6 @@ void Light::init(const char *id, uint8_t pinBtn, uint8_t pinLight, bool pushButt
 
     //save pointer to Eventmanager
     _evtMgr = evtMgr;
-
-    //copy id
-    strcpy(_id, id);
 
     //start button
     _btn.attach(pinBtn, INPUT_PULLUP);
