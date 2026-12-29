@@ -1,5 +1,26 @@
 #include "WebServer.h"
 
+//maximum duration (ms) to receive a complete request
+#define REQUEST_TIMEOUT 5000
+
+//Client which lets HADevices run while a request is received, and which gives up if it takes too long
+class RequestClient : public EthernetClient
+{
+private:
+    uint32_t _start = millis();
+    bool isTooLong() { return (uint32_t)(millis() - _start) >= REQUEST_TIMEOUT; }
+
+public:
+    RequestClient(const EthernetClient &client) : EthernetClient(client) {}
+    using EthernetClient::read;
+    int read() override
+    {
+        yield();
+        return isTooLong() ? -1 : EthernetClient::read();
+    }
+    int available() override { return isTooLong() ? 0 : EthernetClient::available(); }
+};
+
 WebServer::WebServer() : _webServer(80)
 {
     _webServer.begin();
@@ -14,7 +35,7 @@ void WebServer::begin(WebServerCallbackFunc callback)
 void WebServer::run()
 {
     //take and check if a webClient is there
-    EthernetClient webClient = _webServer.available();
+    RequestClient webClient(_webServer.available());
     if (!webClient)
         return;
 
@@ -81,7 +102,11 @@ void WebServer::run()
                     String dataLine = webClient.readStringUntil('\n');
                     //if it doesn't match end of boundary
                     if (dataLine.compareTo(requestBoundary))
-                        fileContent += dataLine + '\n'; //add it to fileContent with removed \n
+                    {
+                        //add it to fileContent with removed \n (in 2 steps to avoid a temporary copy)
+                        fileContent += dataLine;
+                        fileContent += '\n';
+                    }
                     else
                         isFileContentReceived = true; //else end of file content is there
                 }
