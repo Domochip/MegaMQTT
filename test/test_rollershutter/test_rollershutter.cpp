@@ -177,6 +177,24 @@ void test_command_during_startup()
   ASSERT_EVENTS("R7/state=0 R7/state=30", evtMgr);
 }
 
+void test_stop_command()
+{
+  HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R8\",\"pins\":[38,39,40,41],\"travelTime\":10}", evtMgr);
+  runFor(rs, 1000);
+  sendMessage(rs, "R8/command", "50");
+  sendMessage(rs, "R8/command", "s"); //cancels 50 but not the closing done at startup
+  TEST_ASSERT_EQUAL(HIGH, board.level[41]);
+  runFor(rs, 9600);
+  TEST_ASSERT_EQUAL(LOW, board.level[41]);
+  ASSERT_EVENTS("R8/state=0", evtMgr);
+
+  sendMessage(rs, "R8/command", "100");
+  runFor(rs, 3000);
+  sendMessage(rs, "R8/command", "S");
+  TEST_ASSERT_EQUAL(LOW, board.level[41]);
+  ASSERT_EVENTS("R8/state=30", evtMgr);
+}
+
 int main()
 {
   UNITY_BEGIN();
@@ -188,5 +206,6 @@ int main()
   RUN_TEST(test_pause_before_reversing);
   RUN_TEST(test_button_cancels_planned_movement);
   RUN_TEST(test_command_during_startup);
+  RUN_TEST(test_stop_command);
   return UNITY_END();
 }

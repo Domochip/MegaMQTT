@@ -165,7 +165,7 @@ MQTT subscribtion :
 
 |topic|data|Description|
 |--|--|--|
-|{MQTT BaseTopic}/{HADevice ID}/command|0->100|Move the Roller Shutter to the desired position (%)|
+|{MQTT BaseTopic}/{HADevice ID}/command|0->100 \| s|Move the Roller Shutter to the desired position (%) ; s : stop|
 
 At startup, the Roller Shutter is closed completely to know its position. A command received meanwhile is executed just after.  
 To protect the motor, there is a pause of 0.5 second before reversing the movement.

@@ -237,6 +237,15 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
 
 void RollerShutter::onCommand(const uint8_t *payload, unsigned int length)
 {
+    //Stop requested
+    if (length == 1 && (payload[0] == 's' || payload[0] == 'S'))
+    {
+        _positionRequested = false;
+        if (_ready) //closing done at startup must be complete to know the position
+            stop();
+        return;
+    }
+
     uint16_t requestedPosition;
     if (!parseNumber(payload, length, 3, requestedPosition))
         return;

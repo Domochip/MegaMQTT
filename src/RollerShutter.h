@@ -11,7 +11,7 @@
 //    0->100
 //MQTT subscribe :
 //  ID/command
-//    0->100
+//    0->100,s,S
 
 #define DEBOUNCE_INTERVAL 25
 #define LONGPRESS_THRESHOLD 1000
