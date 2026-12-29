@@ -27,6 +27,7 @@ class DS18B20Bus : public HADevice
     void setupTempSensors(); //Set sensor to 12bits resolution
     void startConvertT();
     void readAndPublishTemperatures();
+    bool searchTempSensor(byte addr[]); //find next temperature sensor on the bus
 
   protected:
     bool hasCommand() override { return false; }

@@ -94,6 +94,17 @@ void DS18B20Bus::startConvertT()
     _oneWire.write(0x44); // start conversion
 }
 //------------------------------------------
+// Find next temperature sensor on the bus, return false if there is no more
+bool DS18B20Bus::searchTempSensor(byte addr[])
+{
+    while (_oneWire.search(addr))
+        //if ROM received is correct and is a Temperature sensor
+        if (_oneWire.crc8(addr, 7) == addr[7] && (addr[0] == 0x10 || addr[0] == 0x22 || addr[0] == 0x28))
+            return true;
+
+    return false;
+}
+//------------------------------------------
 // DS18X20 Read and Publish Temperatures from all sensors
 void DS18B20Bus::readAndPublishTemperatures()
 {
@@ -104,12 +115,8 @@ void DS18B20Bus::readAndPublishTemperatures()
 
     //list all romCodes
     _oneWire.reset_search();
-    while (_oneWire.search(romCode))
+    while (searchTempSensor(romCode))
     {
-        //if ROM received is incorrect or not a Temperature sensor THEN continue to next device
-        if ((_oneWire.crc8(romCode, 7) != romCode[7]) || (romCode[0] != 0x10 && romCode[0] != 0x22 && romCode[0] != 0x28))
-            continue;
-
         //allocate memory
         if (!romCodes)
             romCodes = (byte(*)[8])malloc(++nbROMCode * 8 * sizeof(byte));
