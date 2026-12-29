@@ -38,6 +38,12 @@
 #define DHCP_RESPONSE_TIMEOUT 4000UL
 #define DHCP_RETRY_PERIOD 300000UL
 
+//number of TCP retransmissions before considering that the other side is gone (about 6 seconds)
+#define TCP_RETRANSMISSION_COUNT 4
+
+//maximum duration of one loop (waiting for network included) before watchdog restarts the Mega
+#define MAX_LOOP_DURATION 90000UL
+
 //this size is used to dimension 2 memory allocation :
 // - allocation of a globalBuffer for general purpose (including copy of JSON from EEPROM and building HTTP answer packet to send)
 //
@@ -84,12 +90,61 @@ VerySimpleTimer dhcpRetryTimer;
 WebServer webServer;
 
 //MQTT variables
-EthernetClient mqttEthClient;
+//PubSubClient doesn't call yield() while it waits for the answer of the broker, so do it here
+class YieldingEthernetClient : public EthernetClient
+{
+public:
+  int available() override
+  {
+    yield();
+    return EthernetClient::available();
+  }
+};
+YieldingEthernetClient mqttEthClient;
 PubSubClient mqttClient;
 bool needMqttReconnect = false;
 VerySimpleTimer mqttReconnectTimer;
 
+//WATCHDOG variable
+uint32_t lastLoopStart = 0;
+
 //---------UTILS---------
+//After a watchdog reset, watchdog is still running with a short timeout, so stop it as soon as possible
+void disableWatchdogAtStartup() __attribute__((naked, used, section(".init3")));
+void disableWatchdogAtStartup()
+{
+  MCUSR = 0;
+  wdt_disable();
+}
+
+//Run all HADevices, return true if a time critical operation is in progress
+bool runHADevices()
+{
+  static bool isRunning = false;
+  if (isRunning)
+    return true;
+  isRunning = true;
+
+  bool timeCriticalOperationInProgress = false;
+  for (uint8_t i = 0; i < nbHADevices; i++)
+    if (haDevices[i])
+      timeCriticalOperationInProgress |= haDevices[i]->run();
+
+  isRunning = false;
+  return timeCriticalOperationInProgress;
+}
+
+//Called by delay() and by Ethernet library while they are waiting
+//HADevices never use network directly, so they can continue to work : shutters stop on time and buttons are usable
+void yield()
+{
+  runHADevices();
+
+  //waiting is allowed, but not forever
+  if ((uint32_t)(millis() - lastLoopStart) < MAX_LOOP_DURATION)
+    wdt_reset();
+}
+
 void softwareReset()
 {
   wdt_enable(WDTO_15MS);
@@ -262,6 +317,8 @@ bool ethernetConnect(uint8_t *mac, IPAddress &requestedIP)
     Serial.println(F("[EthernetConnect] Ethernet shield not found!!! Restart..."));
     softwareReset();
   }
+
+  Ethernet.setRetransmissionCount(TCP_RETRANSMISSION_COUNT);
 
   if (Ethernet.linkStatus() == LinkOFF)
     Serial.println(F("[EthernetConnect] Ethernet cable is not connected."));
@@ -562,6 +619,9 @@ void setup()
   //Start serial
   Serial.begin(115200);
 
+  //from now, restart if program is stuck
+  wdt_enable(WDTO_8S);
+
   //Create JsonDocument
   DynamicJsonDocument configJSON(GLOBAL_BUFFER_AND_JSONDOC_SIZE);
 
@@ -612,12 +672,11 @@ void setup()
 //---------LOOP---------
 void loop()
 {
-  bool timeCriticalOperationInProgress = false;
+  lastLoopStart = millis();
+  wdt_reset();
 
   //------------------------HOME AUTOMATION------------------------
-  for (uint8_t i = 0; i < nbHADevices; i++)
-    if (haDevices[i])
-      timeCriticalOperationInProgress |= haDevices[i]->run();
+  bool timeCriticalOperationInProgress = runHADevices();
 
   //------------------------WEBSERVER------------------------
   //if no time critical operation is in progress, then execute WebServer operation
