@@ -3,6 +3,7 @@
 #include <avr/wdt.h>
 #include <SPI.h>
 #include <Ethernet.h>
+#include <Dhcp.h>
 #include <EEPROM.h>
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
@@ -29,6 +30,11 @@
 #define VERSION "1.1"
 
 #define DEFAULT_IP "192.168.1.177"
+
+//DHCP requests are blocking, so keep them short and don't repeat them too often when they fail
+#define DHCP_TIMEOUT 15000UL
+#define DHCP_RESPONSE_TIMEOUT 4000UL
+#define DHCP_RETRY_PERIOD 300000UL
 
 //this size is used to dimension 2 memory allocation :
 // - allocation of a globalBuffer for general purpose (including copy of JSON from EEPROM and building HTTP answer packet to send)
@@ -70,6 +76,8 @@ HADevice **haDevices = NULL;
 //ETHERNET variables
 byte mac[6];
 IPAddress ip;
+bool dhcpInUse = false;
+VerySimpleTimer dhcpRetryTimer;
 
 //WebServer variable
 WebServer webServer;
@@ -220,7 +228,7 @@ bool ethernetConnect(uint8_t *mac, IPAddress &requestedIP)
   {
     Serial.println(F(" and DHCP"));
     //try DHCP
-    if (Ethernet.begin(mac) == 0)
+    if (Ethernet.begin(mac, DHCP_TIMEOUT, DHCP_RESPONSE_TIMEOUT) == 0)
     {
       //if DHCP failed, use default IP
       requestedIP.fromString(DEFAULT_IP);
@@ -231,6 +239,7 @@ bool ethernetConnect(uint8_t *mac, IPAddress &requestedIP)
     }
     else
     {
+      dhcpInUse = true;
       Serial.print(F("[EthernetConnect] Got IP : "));
       Ethernet.localIP().printTo(Serial);
       Serial.println();
@@ -254,6 +263,37 @@ bool ethernetConnect(uint8_t *mac, IPAddress &requestedIP)
     Serial.println(F("[EthernetConnect] Ethernet cable is not connected."));
 
   return Ethernet.linkStatus() != LinkOFF;
+}
+
+//Renew DHCP lease when needed (may block up to DHCP_TIMEOUT)
+void ethernetMaintain()
+{
+  if (!dhcpInUse)
+    return;
+
+  //if last renewal failed, wait before trying again
+  if (dhcpRetryTimer.isActive() && !dhcpRetryTimer.isTimeoutOver())
+    return;
+
+  IPAddress previousIP = Ethernet.localIP();
+
+  switch (Ethernet.maintain())
+  {
+  case DHCP_CHECK_RENEW_FAIL:
+  case DHCP_CHECK_REBIND_FAIL:
+    Serial.println(F("[EthernetMaintain] DHCP renewal failed"));
+    dhcpRetryTimer.setOnceTimeout(DHCP_RETRY_PERIOD);
+    break;
+  case DHCP_CHECK_RENEW_OK:
+  case DHCP_CHECK_REBIND_OK:
+    Serial.print(F("[EthernetMaintain] DHCP renewed : "));
+    Ethernet.localIP().printTo(Serial);
+    Serial.println();
+    //connections opened with the previous IP are dead
+    if (Ethernet.localIP() != previousIP)
+      mqttClient.disconnect();
+    break;
+  }
 }
 
 //---------WEBSERVER---------
@@ -565,7 +605,10 @@ void loop()
   //------------------------WEBSERVER------------------------
   //if no time critical operation is in progress, then execute WebServer operation
   if (!timeCriticalOperationInProgress)
+  {
+    ethernetMaintain();
     webServer.run();
+  }
 
   //------------------------MQTT------------------------
   mqttRun();
