@@ -9,11 +9,11 @@
 #include "VerySimpleTimer.h"
 
 #include "WebServer.h"
-#include "ConfigCheck.h"
 #include "ConfigStorage.h"
 #include "Discovery.h"
 #include "EventManager.h"
 #include "MqttTopic.h"
+#include "WebInterface.h"
 
 #include "HADevice.h"
 #include "Light.h"
@@ -22,13 +22,8 @@
 #include "PilotWire.h"
 #include "DigitalOut.h"
 
-//Web Resources
-#include "data/pure-min.css.gz.h"
-#include "data/side-menu.css.gz.h"
-#include "data/side-menu.js.gz.h"
+//Web page
 #include "data/index.html.gz.h"
-#include "data/status0.html.gz.h"
-#include "data/config0.html.gz.h"
 
 #define VERSION "1.1"
 
@@ -59,6 +54,7 @@ struct
   struct
   {
     char name[16 + 1] = {0}; //system name (max 16 char)
+    char password[16 + 1] = {0}; //password of the web page
     IPAddress ip = (uint32_t)0;
   } system;
   struct
@@ -187,6 +183,13 @@ void configReadSystemAndMQTT(DynamicJsonDocument &configJSON)
   config.system.ip.printTo(Serial);
   Serial.println();
 
+  //read System/password
+  if (!configJSON[F("System")][F("password")].isNull() && strlen(configJSON[F("System")][F("password")].as<const char *>()) < sizeof(config.system.password))
+    strcpy(config.system.password, configJSON[F("System")][F("password")].as<const char *>());
+
+  Serial.print(F("[setup][Config] System/password="));
+  Serial.println(config.system.password[0] ? F("***") : F(""));
+
   //read MQTT/hostname
   if (!configJSON[F("MQTT")][F("hostname")].isNull() && strlen(configJSON[F("MQTT")][F("hostname")].as<const char *>()) < sizeof(config.mqtt.hostname))
     strcpy(config.mqtt.hostname, configJSON[F("MQTT")][F("hostname")].as<const char *>());
@@ -227,13 +230,6 @@ void configReadSystemAndMQTT(DynamicJsonDocument &configJSON)
   config.mqtt.discovery = configJSON[F("MQTT")][F("discovery")] | config.mqtt.discovery;
   Serial.print(F("[setup][Config] MQTT/discovery="));
   Serial.println(config.mqtt.discovery);
-}
-
-void configSaveJsonToEEPROM(const char *json)
-{
-  ConfigWriter writer;
-  writer.write((const uint8_t *)json, strlen(json));
-  writer.end();
 }
 
 void configCreateHADevices(DynamicJsonDocument &configJSON)
@@ -354,177 +350,19 @@ void ethernetMaintain()
 }
 
 //---------WEBSERVER---------
-void webServerCallback(EthernetClient &webClient, bool isPOSTRequest, const char *requestURI, bool isFileContentReceived, const char *fileContent)
+bool webServerHandler(HttpRequest &request, Print &client)
 {
-  //if GET request
-  if (!isPOSTRequest)
-  {
+  char ip[16];
+  IPAddress localIP = Ethernet.localIP();
+  sprintf_P(ip, PSTR("%u.%u.%u.%u"), localIP[0], localIP[1], localIP[2], localIP[3]);
 
-    //look for the right URI and :
-    // - put header into globalBuffer
-    // - set content pointer into contentPtr
-    // - set content size into contentSize
-    // - do not return 404
-
-    bool return404 = true;
-    const uint8_t *contentPtr = NULL;
-    uint16_t contentSize = 0;
-
-    if (!strcmp_P(requestURI, PSTR("/pure-min.css")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nCache-Control: max-age=604800, public\r\nContent-Type: text/css\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(puremincssgz));
-      contentPtr = puremincssgz;
-      contentSize = sizeof(puremincssgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/side-menu.css")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nCache-Control: max-age=604800, public\r\nContent-Type: text/css\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(sidemenucssgz));
-      contentPtr = sidemenucssgz;
-      contentSize = sizeof(sidemenucssgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/side-menu.js")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nCache-Control: max-age=604800, public\r\nContent-Type: text/javascript\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(sidemenujsgz));
-      contentPtr = sidemenujsgz;
-      contentSize = sizeof(sidemenujsgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(indexhtmlgz));
-      contentPtr = indexhtmlgz;
-      contentSize = sizeof(indexhtmlgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/status0.html")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(status0htmlgz));
-      contentPtr = status0htmlgz;
-      contentSize = sizeof(status0htmlgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/config0.html")))
-    {
-      //build Header
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n"), (uint16_t)sizeof(config0htmlgz));
-      contentPtr = config0htmlgz;
-      contentSize = sizeof(config0htmlgz);
-      return404 = false;
-    }
-    else if (!strcmp_P(requestURI, PSTR("/gs0")))
-    {
-      unsigned long minutes = millis() / 60000;
-      uint16_t jsonSize;
-
-      //define size of resultantJSON
-      sprintf_P(globalBuffer, PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%ud%02uh%02um\"}"), config.system.name, VERSION, (uint16_t)(minutes / 1440), (uint16_t)(minutes / 60 % 24), (uint16_t)(minutes % 60));
-      jsonSize = strlen(globalBuffer);
-      //build Header+Content
-      sprintf_P(globalBuffer, PSTR("HTTP/1.1 200 OK\r\nConnection: close\r\nAccept-Ranges: none\r\nCache-Control: no-cache\r\nContent-Type: text/json\r\nContent-Length: %d\r\n\r\n"), jsonSize);
-      sprintf_P(globalBuffer + strlen(globalBuffer), PSTR("{\"n\":\"%s\",\"b\":\"%s\",\"u\":\"%ud%02uh%02um\"}"), config.system.name, VERSION, (uint16_t)(minutes / 1440), (uint16_t)(minutes / 60 % 24), (uint16_t)(minutes % 60));
-      return404 = false;
-    }
-
-    //Answer to the client
-    if (!return404)
-    {
-      //Send Header
-      webClient.write(globalBuffer, strlen(globalBuffer));
-
-      //Then Send Content
-      for (uint16_t pos = 0; pos < contentSize; pos += 1024)
-      {
-        memcpy_P(globalBuffer, contentPtr + pos, ((pos + 1024) < contentSize) ? 1024 : (contentSize - pos));
-        webClient.write(globalBuffer, ((pos + 1024) < contentSize) ? 1024 : (contentSize - pos));
-      }
-    }
-    else
-    {
-      //build 404 answer
-      strcpy_P(globalBuffer, PSTR("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\nAccept-Ranges: none\r\n\r\n"));
-      //Send it
-      webClient.write(globalBuffer, strlen(globalBuffer));
-    }
-
-    delay(1);         //give webClient time to receive the data
-    webClient.stop(); //close the connection
-  }
-  else //else that is a POST request
-  {
-    //if JSON Config file POSTed
-    if (!strcmp_P(requestURI, PSTR("/conf")))
-    {
-      //if file is incomplete or can't be read back from EEPROM
-      if (!isFileContentReceived || strlen(fileContent) >= sizeof(globalBuffer))
-      {
-        Serial.println(F("[WebServerCallback] JSON Config file is incomplete or too big"));
-        webClient.println(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file is incomplete or too big"));
-        return;
-      }
-
-      struct GlobalBufferAllocator
-      {
-        void *allocate(size_t n)
-        {
-          if (n > GLOBAL_BUFFER_AND_JSONDOC_SIZE)
-          {
-            Serial.println(F("GlobalBufferAllocator can't go over globalBuffer size"));
-            softwareReset();
-          }
-          return (void *)globalBuffer;
-        }
-        void deallocate(void *p) {}
-      };
-      typedef BasicJsonDocument<GlobalBufferAllocator> JsonDocumentInGlobalBuffer;
-
-      //Try to deserialize it
-      JsonDocumentInGlobalBuffer configJSONInGlobalBuffer(GLOBAL_BUFFER_AND_JSONDOC_SIZE); //Warning : Heap already has fileContent and will get this JSON too...
-      DeserializationError jsonError = deserializeJson(configJSONInGlobalBuffer, fileContent);
-      //if deserialization succeed
-      if (!jsonError)
-      {
-        char configError[CONFIG_ERROR_SIZE];
-        if (!checkConfig(configJSONInGlobalBuffer.as<JsonVariantConst>(), configError))
-        {
-          Serial.print(F("[WebServerCallback] JSON Config file refused : "));
-          Serial.println(configError);
-          webClient.print(F("HTTP/1.1 400 Bad Request\r\n\r\n"));
-          webClient.println(configError);
-          return;
-        }
-
-        Serial.println(F("[WebServerCallback] Save JSON to EEPROM"));
-
-        //Save JSON to EEPROM
-        configSaveJsonToEEPROM(fileContent);
-
-        //Answer to the webClient
-        webClient.println(F("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\nJSON Config file saved"));
-
-        delay(1);         //give webClient time to receive the data
-        webClient.stop(); //close the connection
-
-        Serial.println(F("[WebServerCallback] Reboot"));
-        softwareReset();
-      }
-      else
-      {
-        Serial.print(F("[WebServerCallback] Received JSON Config file parse failed : "));
-        Serial.println(jsonError.f_str());
-        webClient.print(F("HTTP/1.1 400 Bad Request\r\n\r\nJSON Config file parse failed : "));
-        webClient.println(jsonError.f_str());
-      }
-    }
-    else
-      webClient.print(F("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
-  }
+  WebContext context = {
+      indexhtmlgz, sizeof(indexhtmlgz),
+      config.system.name, VERSION, ip, mqttClient.connected(),
+      config.system.password, config.mqtt.password,
+      haDevices, nbHADevices,
+      globalBuffer, sizeof(globalBuffer)};
+  return handleWebRequest(request, client, context);
 }
 
 //---------MQTT---------
@@ -696,7 +534,7 @@ void setup()
 
   //Start WebServer
   Serial.println(F("[setup]WebServer"));
-  webServer.begin(webServerCallback);
+  webServer.begin(webServerHandler);
   Serial.println(F("[setup]WebServer : Started\n"));
 
   //Start MQTT
@@ -721,7 +559,11 @@ void loop()
   if (!timeCriticalOperationInProgress)
   {
     ethernetMaintain();
-    webServer.run();
+    if (webServer.run())
+    {
+      Serial.println(F("[WebServer] New configuration saved, restart"));
+      softwareReset();
+    }
   }
 
   //------------------------MQTT------------------------

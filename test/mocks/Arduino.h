@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <strings.h>
 
 typedef uint8_t byte;
 typedef bool boolean;
@@ -22,8 +23,13 @@ typedef bool boolean;
 
 //no PROGMEM on a PC
 #define F(s) (s)
+#define PROGMEM
+#define pgm_read_byte(p) (*(const uint8_t *)(p))
+typedef char __FlashStringHelper;
 #define PSTR(s) (s)
 #define strcmp_P strcmp
+#define strcasecmp_P strcasecmp
+#define strncasecmp_P strncasecmp
 #define strcpy_P strcpy
 #define strcat_P strcat
 #define sprintf_P sprintf
@@ -56,6 +62,7 @@ struct MockBoard
 inline MockBoard board;
 
 inline unsigned long millis() { return board.now; }
+inline void yield() {}
 inline void digitalWrite(uint8_t pin, uint8_t value) { board.level[pin] = value ? HIGH : LOW; }
 inline int digitalRead(uint8_t pin) { return board.level[pin]; }
 inline void pinMode(uint8_t pin, uint8_t mode)
@@ -64,6 +71,21 @@ inline void pinMode(uint8_t pin, uint8_t mode)
   if (mode == INPUT_PULLUP)
     board.level[pin] = HIGH;
 }
+
+class Print
+{
+public:
+  virtual ~Print() {}
+  virtual size_t write(uint8_t c) = 0;
+  virtual size_t write(const uint8_t *data, size_t length)
+  {
+    for (size_t i = 0; i < length; i++)
+      write(data[i]);
+    return length;
+  }
+  size_t print(const char *s) { return write((const uint8_t *)s, strlen(s)); }
+  size_t print(unsigned int v) { return print(std::to_string(v).c_str()); }
+};
 
 struct MockSerial
 {

@@ -57,6 +57,8 @@ bool checkConfig(JsonVariantConst config, char (&error)[CONFIG_ERROR_SIZE])
         problem = PSTR("System/name must contain 1 to 16 characters");
     else if (!isTextValid(system[F("ip")], 15) || (!isTextEmpty(system[F("ip")]) && !isIPv4(system[F("ip")])))
         problem = PSTR("System/ip is not a valid IP address");
+    else if (!isTextValid(system[F("password")], 16))
+        problem = PSTR("System/password is limited to 16 characters");
     else if (isTextEmpty(mqtt[F("hostname")]) || !isTextValid(mqtt[F("hostname")], 32))
         problem = PSTR("MQTT/hostname must contain 1 to 32 characters");
     else if (!mqtt[F("port")].isNull() && (!mqtt[F("port")].is<long>() || mqtt[F("port")].as<long>() < 1 || mqtt[F("port")].as<long>() > 65535))

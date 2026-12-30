@@ -2,20 +2,21 @@
 #define WebServer_h
 
 #include <Ethernet.h>
-#include <ArduinoJson.h>
+#include "HttpRequest.h"
 
-typedef void (*WebServerCallbackFunc)(EthernetClient &webClient, bool isPOSTRequest, const char *requestURI, bool isFileContentReceived, const char *fileContent);
+//answer to a request, return true if the Mega must restart after
+typedef bool (*WebServerHandler)(HttpRequest &request, Print &client);
 
 class WebServer
 {
 private:
-  EthernetServer _webServer;
-  WebServerCallbackFunc _callback = NULL;
+  EthernetServer _server;
+  WebServerHandler _handler = NULL;
 
 public:
-  WebServer();
-  void begin(WebServerCallbackFunc callback);
-  void run();
+  WebServer() : _server(80) {}
+  void begin(WebServerHandler handler);
+  bool run(); //return what the handler returned
 };
 
 #endif

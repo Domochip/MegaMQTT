@@ -1,180 +1,429 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="description" content="">
-        <title>Domochip</title>
-        
-        <link rel="stylesheet" href="pure-min.css" crossorigin="anonymous">
-        <link rel="stylesheet" href="side-menu.css">
-        <style>
-            .infotip{background:#1Cb841;padding:0.3em 0.3em;border-radius:3px;color:#fff;font-weight:bold;}
-            .infotipdiv{background:#1Cb841;padding:0.3em 1em;border-radius:3px;color:#fff;margin-bottom: 0.5em;display: inline-block;}
-        </style>
-    </head>
-    <body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>MegaMQTT</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f7;--card:#fff;--text:#1c2733;--soft:#5b6b7a;--line:#d5dce3;--main:#0b6fb8;--on:#fff;--bad:#b3261e;--good:#1b7a3d}
+@media(prefers-color-scheme:dark){:root{--bg:#12181e;--card:#1c242c;--text:#e6ebf0;--soft:#9aa8b5;--line:#35414c;--main:#5db3f0;--on:#0c1319;--bad:#ff8a80;--good:#6fcf8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+header,main{max-width:960px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:0}
+h1{font-size:1.3rem;margin:0;overflow-wrap:anywhere}
+h2{font-size:1.1rem;margin:24px 0 8px}
+h3{font-size:1rem;margin:0;overflow-wrap:anywhere}
+nav{margin-left:auto;display:flex;gap:4px}
+button,input,select{font:inherit;color:inherit;min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--card);padding:6px 12px}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.on{background:var(--main);border-color:var(--main);color:var(--on)}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+input[type=checkbox]{min-height:0;width:18px;height:18px;margin:0}
+input[type=range]{padding:0;width:100%;accent-color:var(--main)}
+#info{color:var(--soft);font-size:.9rem;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.head{justify-content:space-between;margin-bottom:10px}
+.soft{color:var(--soft);font-size:.9rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px;align-items:end}
+.fields label{display:grid;gap:3px;font-size:.9rem;color:var(--soft)}
+.fields label input{color:var(--text);width:100%;min-width:0}
+.fields label.check{display:flex;gap:8px;align-items:center;min-height:40px}
+.fields label.check input{width:18px}
+.device{margin-bottom:10px}
+.bad{color:var(--bad)}.good{color:var(--good)}
+#bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);margin-top:16px}
+#message{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1 id="name">MegaMQTT</h1>
+<nav><button id="showDevices" class="on" aria-pressed="true">Devices</button><button id="showConfig" aria-pressed="false">Configuration</button></nav>
+</header>
+<main>
+<section id="devicesView">
+<p id="info" role="status">Loading…</p>
+<p id="commandError" class="bad" role="alert" hidden></p>
+<div id="devices" class="grid" style="margin-top:14px"></div>
+</section>
+<section id="configView" hidden>
+<form id="form" novalidate>
+<h2 style="margin-top:0">System</h2><div class="card fields" id="system"></div>
+<h2>MQTT</h2><div class="card fields" id="mqtt"></div>
+<h2>Devices</h2><div id="deviceForms"></div>
+<div class="row"><select id="newType" aria-label="Type of the new device"></select><button type="button" id="add">Add device</button></div>
+<div id="bar">
+<div class="row"><button class="on" id="save">Save and restart</button><button type="button" id="export">Export file</button><button type="button" id="import">Import file</button><span class="soft" id="size"></span></div>
+<div id="message" role="status"></div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</form>
+</section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX_SIZE = 1535;
 
-        <div id="layout">
-            <!-- Menu toggle -->
-            <a href="#menu" id="menuLink" class="menu-link">
-                <!-- Hamburger icon -->
-                <span></span>
-            </a>
+//create an element : el('button', {textContent: 'OK'}, child, ...)
+function el(tag, props, ...children) {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...children);
+    return e;
+}
 
-            <div id="menu">
-                <div class="pure-menu">
-                    <div class="pure-menu-heading">Domochip</div>
-                    <div class="pure-menu-heading" id="menuAppName"></div>
+//return the text of the answer, or throw an Error with the explanation of the Mega
+async function request(url, body, timeout = 8000) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeout);
+    try {
+        const response = await fetch(url, {
+            signal: abort.signal,
+            ...(body && {method: 'POST', headers: {'Content-Type': 'application/json'}, body})
+        });
+        const text = await response.text();
+        if (!response.ok) throw new Error(text || 'Error ' + response.status);
+        return text;
+    } catch (e) {
+        throw e instanceof TypeError || e.name == 'AbortError' ? new Error('The Mega does not answer') : e;
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
-                    <ul class="pure-menu-list" id="menuList">
-                        <li class="pure-menu-item pure-menu-selected" id="menuStatus"><a href="" class="pure-menu-link">Status</a></li>
-                        <li class="pure-menu-item" id="menuConfig"><a href="" class="pure-menu-link">Config</a></li>
-                        <li class="pure-menu-item" id="menuDiscover"><a href="" class="pure-menu-link">Discover</a></li>
-                    </ul>
-                </div>
-            </div>
+//---------DEVICES---------
+const cards = {}; //by id
+const ORDERS = [['Arrêt', 0, 10], ['Hors gel', 20, 20], ['Eco', 50, 50], ['Confort', 99, 99]]; //name, command, last order
+let polling = false, pollTimer;
 
-            <div id="main">
-                <div class="header">
-                    <h1 id="mainHeader"></h1>
-                </div>
+async function send(id, command) {
+    $('commandError').hidden = true;
+    try {
+        await request('/command', JSON.stringify({id, command: String(command)}));
+    } catch (e) {
+        $('commandError').textContent = id + ': ' + e.message;
+        $('commandError').hidden = false;
+    }
+    poll();
+}
 
-                <div class="content" id="mainContent">
-                    <div id="content0"></div>
-                </div>
-            </div>
-        </div>
-
-        <script>
-            //from https://developer.mozilla.org/en-US/docs/Archive/Add-ons/Code_snippets/QuerySelector
-            function $(selector,el) {
-                if (!el) el=document;
-                return el.querySelector(selector);
+//each builder returns elements to display and a function to refresh them
+function buildSwitch(id) {
+    const off = el('button', {textContent: 'Off', onclick: () => send(id, 0)});
+    const on = el('button', {textContent: 'On', onclick: () => send(id, 1)});
+    return [[el('div', {className: 'row'}, off, on)], d => {
+        press(on, d.state == 1);
+        press(off, d.state == 0);
+        return d.state ? 'On' : 'Off';
+    }];
+}
+function press(button, pressed) {
+    button.classList.toggle('on', pressed);
+    button.setAttribute('aria-pressed', pressed);
+}
+const builders = {
+    Light: buildSwitch,
+    DigitalOut: buildSwitch,
+    RollerShutter(id) {
+        let dragging = false;
+        const slider = el('input', {
+            type: 'range', min: 0, max: 100, ariaLabel: 'Position of ' + id,
+            oninput() { dragging = true; text.textContent = 'Go to ' + slider.value + '%'; },
+            onchange() { dragging = false; send(id, slider.value); }
+        });
+        const text = el('div', {className: 'soft'});
+        return [[
+            el('div', {className: 'row'},
+                el('button', {textContent: 'Open', onclick: () => send(id, 100)}),
+                el('button', {textContent: 'Stop', onclick: () => send(id, 's')}),
+                el('button', {textContent: 'Close', onclick: () => send(id, 0)})),
+            slider, text
+        ], d => {
+            if (!dragging) {
+                slider.value = d.state || 0;
+                text.textContent = '0% is closed, 100% is open';
             }
-        </script>
-        <script src="side-menu.js"></script>
-        <script>
-            function runScript(code){
-                var scr = document.createElement('script');
-                scr.text=code;
-                var elemForDebug=document.head.appendChild(scr);
-                elemForDebug.parentNode.removeChild(scr);
-            }
+            if (!d.ready) return 'Closing to find its position';
+            return d.state + '%' + (d.moving ? d.moving == 'up' ? ', opening' : ', closing' : '');
+        }];
+    },
+    PilotWire(id) {
+        const buttons = ORDERS.map(o => el('button', {textContent: o[0], onclick: () => send(id, o[1])}));
+        return [[el('div', {className: 'row'}, ...buttons)], d => {
+            const current = ORDERS.findIndex(o => d.state <= o[2]);
+            buttons.forEach((b, i) => press(b, i == current));
+            return ORDERS[current][0];
+        }];
+    },
+    DS18B20Bus() {
+        const list = el('div');
+        return [[list], d => {
+            const sensors = Object.entries(d.temperatures);
+            list.replaceChildren(...sensors.map(([rom, value]) =>
+                el('div', {className: 'row head', style: 'margin:0'}, el('span', {className: 'soft', textContent: rom}), el('strong', {textContent: value.toFixed(1) + ' °C'}))));
+            return sensors.length ? '' : 'No sensor found';
+        }];
+    }
+};
 
-            function request(method,url,data,success,fail,timeout,uploadProgress){
-                var xhr = new XMLHttpRequest();
-                xhr.addEventListener('readystatechange',function(){
-                    if(xhr.readyState === 4){
-                        if(xhr.status === 200){
-                            if(success) success(xhr.response);
-                        }
-                        else{
-                            if(fail) fail(xhr.response);
-                        }
-                    }
-                });
-                if(uploadProgress) xhr.upload.addEventListener('progress',uploadProgress);
-                xhr.open(method, url);
-                if(timeout) xhr.timeout=timeout;
-                if(typeof data == "string") xhr.setRequestHeader('Content-type','application/x-www-form-urlencoded');
-                xhr.send(data);
-            }
+function refresh(status) {
+    const s = status.system, minutes = Math.floor(s.uptime / 60);
+    $('name').textContent = document.title = s.name;
+    $('info').className = '';
+    $('info').textContent = `MQTT ${s.mqtt ? 'connected' : 'not connected'} · ${s.ip} · version ${s.version} · running for ${Math.floor(minutes / 1440)}d ${Math.floor(minutes / 60) % 24}h ${minutes % 60}m`;
 
-            function load(element,url,callback){
-                request("GET",url,null,function(response){
-                    element.innerHTML='';
-                    element.innerHTML=response;
-                    var scriptList = element.getElementsByTagName('script');
-                    for(var i=0;i<scriptList.length;i++) {
-                        //Replace "QuerySelectorPrefix" aka "qsp" : allow script to search into the parent element
-                        scriptList[i].innerHTML=scriptList[i].innerHTML.replace(/qsp/g,'\'#'+element.id+' \'');
-                        runScript(scriptList[i].innerHTML);
-                    }
-                    if(callback) callback();
-                });
-            };
+    for (const d of status.devices) {
+        if (!cards[d.id]) {
+            const state = el('span', {className: 'soft'});
+            const [content, update] = d.error ? [[], () => 'Not started: check its configuration'] : builders[d.type](d.id);
+            cards[d.id] = {state, update};
+            $('devices').append(el('div', {className: 'card'}, el('div', {className: 'row head'}, el('h3', {textContent: d.id}), state), ...content));
+        }
+        cards[d.id].state.textContent = cards[d.id].update(d);
+    }
+    if (!status.devices.length)
+        $('devices').replaceChildren(el('p', {textContent: 'No device yet. Add them in Configuration.'}));
+}
 
-            function get(url,success,fail){
-                request("GET",url,null,success,fail);
-            };
+async function poll() {
+    clearTimeout(pollTimer);
+    if (polling) { polling = 'again'; return; }
+    polling = true;
+    try {
+        refresh(JSON.parse(await request('/status')));
+    } catch (e) {
+        $('info').className = 'bad';
+        $('info').textContent = e.message + '. Trying again…';
+    }
+    const again = polling == 'again';
+    polling = false;
+    if (!$('devicesView').hidden && !document.hidden)
+        pollTimer = setTimeout(poll, again ? 0 : 2000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('devicesView').hidden) poll(); });
 
-            function getJSON(url,success,fail){
-                request("GET",url,null,function(response){
-                    success(JSON.parse(response));
-                },fail);
-            };
+//---------CONFIGURATION---------
+const TYPES = {
+    Light: {pins: ['Button pin', 'Light relay pin'], options: {pushbutton: 'Push button (with spring)', invert: 'Inverted output'}},
+    RollerShutter: {
+        pins: ['Up button pin', 'Down button pin', 'Direction relay pin', 'Power relay pin'],
+        veluxPins: ['Up button pin', 'Down button pin', 'Up relay pin', 'Down relay pin'],
+        travelTime: true, options: {velux: 'Velux', invert: 'Inverted output'}
+    },
+    DS18B20Bus: {pin: 'Bus pin', options: {}},
+    PilotWire: {pins: ['Positive relay pin', 'Negative relay pin'], options: {invert: 'Inverted output'}},
+    DigitalOut: {pin: 'Output pin', options: {invert: 'Inverted output'}}
+};
+let config, loaded = false, changed = false;
 
-            function post(url,data,success,fail,timeout,uploadProgress){
-                request("POST",url,data,success,fail,timeout,uploadProgress);
-            };
+function message(text, className = '') {
+    $('message').className = className;
+    $('message').textContent = text;
+}
+function minified() { return JSON.stringify(config); }
+function updateSize() {
+    const size = new Blob([minified()]).size;
+    $('size').textContent = `${size} of ${MAX_SIZE} characters used`;
+    $('size').className = size > MAX_SIZE ? 'bad' : 'soft';
+}
+function edited() { changed = true; updateSize(); }
 
-            function fadeOut(el) {
-                el.style.opacity = 1;
-                
-                var last = +new Date();
-                var tick = function () {
-                    el.style.opacity = +el.style.opacity - (new Date() - last) / 400;
-                    last = +new Date();
+//input linked to object[key], an empty value removes the key
+function field(object, key, label, props) {
+    const isNumber = props && props.type == 'number';
+    return el('label', {}, label, el('input', {
+        autocomplete: 'off', value: object[key] ?? '', ...props,
+        oninput() {
+            if (this.value === '') delete object[key];
+            else object[key] = isNumber ? Number(this.value) : this.value;
+            edited();
+        }
+    }));
+}
+function checkbox(object, key, label, defaultValue = false, after) {
+    return el('label', {className: 'check'}, el('input', {
+        type: 'checkbox', checked: object[key] ?? defaultValue,
+        onchange() {
+            if (this.checked == defaultValue) delete object[key];
+            else object[key] = this.checked;
+            edited();
+            if (after) after();
+        }
+    }), label);
+}
+//Mega never gives passwords : true means that there is one, and keeps it when sent back
+function password(object, label) {
+    const stored = object.password === true;
+    const input = el('input', {
+        type: 'password', autocomplete: 'new-password', maxLength: 16,
+        value: stored ? '' : object.password ?? '', placeholder: stored ? 'unchanged' : 'none',
+        oninput() {
+            remove.checked = false;
+            if (this.value) object.password = this.value;
+            else if (stored) object.password = true;
+            else delete object.password;
+            edited();
+        }
+    });
+    const remove = el('input', {
+        type: 'checkbox',
+        onchange() {
+            input.value = '';
+            if (this.checked) delete object.password;
+            else object.password = true;
+            edited();
+        }
+    });
+    return [el('label', {}, label, input), ...(stored ? [el('label', {className: 'check'}, remove, 'Remove this password')] : [])];
+}
 
-                    if (+el.style.opacity > 0)
-                        (window.requestAnimationFrame && requestAnimationFrame(tick)) || setTimeout(tick, 16);
-                    else
-                        el.style.display = 'none';
-                };
+function deviceForm(device) {
+    const type = TYPES[device.type];
+    const fields = [field(device, 'id', 'Name (id)', {maxLength: 16})];
+    const pin = {type: 'number', min: 2, max: 49};
+    if (type && type.pin) fields.push(field(device, 'pin', type.pin, pin));
+    if (type && type.pins) {
+        if (!Array.isArray(device.pins)) device.pins = [];
+        (device.velux && type.veluxPins || type.pins).forEach((label, i) => {
+            const f = field(device.pins, i, label, pin);
+            f.lastChild.oninput = function () { device.pins[i] = this.value === '' ? null : Number(this.value); edited(); };
+            fields.push(f);
+        });
+    }
+    if (type && type.travelTime) fields.push(field(device, 'travelTime', 'Travel time (seconds)', {type: 'number', min: 1, max: 255}));
+    for (const key in type ? type.options : {})
+        fields.push(checkbox(device, key, type.options[key], false, key == 'velux' ? showForms : null));
 
-                tick();
-            }
+    return el('div', {className: 'card device'},
+        el('div', {className: 'row head'}, el('h3', {textContent: device.type}), el('button', {
+            type: 'button', textContent: 'Remove', ariaLabel: 'Remove ' + (device.id || device.type),
+            onclick() { config.HADevices.splice(config.HADevices.indexOf(device), 1); edited(); showForms(); }
+        })),
+        el('div', {className: 'fields'}, ...fields));
+}
 
-            function triggerEvent(el,evtName){
-                var evt = document.createEvent('Event');
-                evt.initEvent(evtName,true,true);
-                el.dispatchEvent(evt);
-            }
+function showForms() {
+    const s = config.System, m = config.MQTT;
+    $('system').replaceChildren(
+        field(s, 'name', 'Name', {maxLength: 16}),
+        field(s, 'ip', 'IP address', {maxLength: 15, placeholder: 'automatic (DHCP)'}),
+        ...password(s, 'Web password'),
+        el('p', {className: 'soft', style: 'margin:0;grid-column:1/-1', textContent: 'With a web password, the browser asks for a login: the user name is admin.'}));
+    $('mqtt').replaceChildren(
+        field(m, 'hostname', 'Broker address', {maxLength: 32}),
+        field(m, 'port', 'Port', {type: 'number', min: 1, max: 65535, placeholder: '1883'}),
+        field(m, 'username', 'User name', {maxLength: 16}),
+        ...password(m, 'MQTT password'),
+        field(m, 'baseTopic', 'Base topic', {maxLength: 16}),
+        checkbox(m, 'discovery', 'Home Assistant discovery', true));
+    $('deviceForms').replaceChildren(...config.HADevices.map(deviceForm));
+    updateSize();
+}
 
+function isObject(value) { return value !== null && typeof value == 'object' && !Array.isArray(value); }
+function setConfig(value) {
+    if (!isObject(value)) throw new Error('this is not a configuration');
+    for (const key of ['System', 'MQTT']) {
+        value[key] ??= {};
+        if (!isObject(value[key])) throw new Error(key + ' is incorrect');
+    }
+    value.HADevices ??= [];
+    if (!Array.isArray(value.HADevices) || !value.HADevices.every(isObject)) throw new Error('HADevices is incorrect');
+    config = value;
+    showForms();
+}
 
-            function emptyContents(){
-                $("#menuStatus").classList.remove("pure-menu-selected");
-                $("#menuConfig").classList.remove("pure-menu-selected");
-                $("#menuDiscover").classList.remove("pure-menu-selected");
+async function loadConfig() {
+    message('Loading…');
+    $('save').disabled = $('export').disabled = $('add').disabled = $('import').disabled = true;
+    try {
+        setConfig(JSON.parse(await request('/config')));
+        loaded = true;
+        message('');
+        $('save').disabled = $('export').disabled = $('add').disabled = $('import').disabled = false;
+    } catch (e) {
+        message('Loading failed: ' + e.message, 'bad');
+    }
+}
 
-                $("#content0").innerHTML = '';
-            };
+for (const type in TYPES) $('newType').append(el('option', {textContent: type}));
+$('add').onclick = () => {
+    const device = {type: $('newType').value, id: ''};
+    config.HADevices.push(device);
+    edited();
+    showForms();
+    $('deviceForms').lastChild.querySelector('input').focus();
+};
+$('export').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 4)], {type: 'application/json'}));
+    el('a', {href: url, download: (config.System.name || 'MegaMQTT') + '.json'}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('Exported. Passwords already saved in the Mega are not in this file.');
+};
+$('import').onclick = () => $('file').click();
+$('file').onchange = async () => {
+    const file = $('file').files[0];
+    $('file').value = '';
+    if (!file) return;
+    try {
+        setConfig(JSON.parse(await file.text()));
+        changed = true;
+        message(file.name + ' is loaded. Check it, then save it.');
+    } catch (e) {
+        message('Import failed: ' + e.message, 'bad');
+    }
+};
+$('form').onsubmit = async evt => {
+    evt.preventDefault();
+    const ip = config.System.ip;
+    $('save').disabled = true;
+    message('Saving…');
+    try {
+        await request('/config', minified(), 25000);
+    } catch (e) {
+        message('Not saved: ' + e.message, 'bad');
+        $('save').disabled = false;
+        return;
+    }
+    changed = false;
+    if (ip && ip != location.hostname && /^[\d.]+$/.test(location.hostname)) {
+        message('Saved. The Mega is restarting with a new address: ', 'good');
+        $('message').append(el('a', {href: 'http://' + ip + '/', textContent: ip}));
+        return;
+    }
+    message('Saved. The Mega is restarting, this page will reload…', 'good');
+    setTimeout(waitRestart, 5000);
+};
+async function waitRestart(tries = 20) {
+    try {
+        //any answer is enough, even if a password is required now
+        await fetch('/', {credentials: 'omit', signal: AbortSignal.timeout(4000)});
+        location.reload();
+    } catch {
+        if (tries) setTimeout(waitRestart, 2000, tries - 1);
+        else message('The Mega does not answer. If its address is given by DHCP, it may have changed.', 'bad');
+    }
+}
+addEventListener('beforeunload', evt => { if (changed) evt.preventDefault(); });
 
-            $("#menuStatus").addEventListener("click",function(evt){
-                evt.preventDefault();
-                emptyContents();
-                $("#menuStatus").classList.add("pure-menu-selected");
-                $("#mainHeader").textContent="Status";
-
-                load($("#content0"),"/status0.html",function(){
-                    if($("#applicationName")!=null && $("#applicationName").innerText.length !=0){
-                        document.title = "Domochip "+$("#applicationName").innerText;
-                        sessionStorage.setItem("ProductName",$("#applicationName").innerText);
-                    }
-                    if($("#shortApplicationName")!=null && $("#shortApplicationName").innerText.length !=0){
-                        $("meta[name='description']").content = $("#shortApplicationName").innerText;
-                        $("#menuAppName").innerText = $("#shortApplicationName").innerText;
-                    }
-                });
-            });
-            triggerEvent($("#menuStatus"),'click');
-
-            $("#menuConfig").addEventListener("click",function(evt){
-                evt.preventDefault();
-                emptyContents();
-                $("#menuConfig").classList.add("pure-menu-selected");
-                $("#mainHeader").textContent="Config";
-                load($("#content0"),"/config0.html");
-            });
-
-            $("#menuDiscover").addEventListener("click",function(evt){
-                evt.preventDefault();
-                emptyContents();
-                $("#menuDiscover").classList.add("pure-menu-selected");
-                $("#mainHeader").textContent="Discover";
-                load($("#content0"),"/discover0.html");
-            });
-        </script>
-    </body>
+//---------NAVIGATION---------
+function show(view) {
+    for (const v of ['devices', 'config']) {
+        $(v + 'View').hidden = v != view;
+        press($('show' + v[0].toUpperCase() + v.slice(1)), v == view);
+    }
+    if (view == 'devices') poll();
+    else if (!loaded) loadConfig();
+}
+$('showDevices').onclick = () => show('devices');
+$('showConfig').onclick = () => show('config');
+poll();
+</script>
+</body>
 </html>
