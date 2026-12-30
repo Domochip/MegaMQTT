@@ -4,13 +4,13 @@
 #include <SPI.h>
 #include <Ethernet.h>
 #include <Dhcp.h>
-#include <EEPROM.h>
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
 #include "VerySimpleTimer.h"
 
 #include "WebServer.h"
 #include "ConfigCheck.h"
+#include "ConfigStorage.h"
 #include "Discovery.h"
 #include "EventManager.h"
 #include "MqttTopic.h"
@@ -45,13 +45,9 @@
 //maximum duration of one loop (waiting for network included) before watchdog restarts the Mega
 #define MAX_LOOP_DURATION 90000UL
 
-//this size is used to dimension 2 memory allocation :
-// - allocation of a globalBuffer for general purpose (including copy of JSON from EEPROM and building HTTP answer packet to send)
-//
-//During setup(), JSON stored in EEPROM is readed into globalbuffer, then a DynamicJSON is created to parse it
-//During webServerCallback() (a new JSON file is POSTed), the new JSON file is in heap (String) and a DynamicJSON using globalbuffer as storage is used to parse the new JSON
-
-#define GLOBAL_BUFFER_AND_JSONDOC_SIZE 1536 //minimum size is 1024 (web answer)
+//size of the general purpose buffer, and of the JSON document used to read configuration
+//web interface parses received configuration in this buffer, so what it accepts can be parsed again during setup()
+#define GLOBAL_BUFFER_AND_JSONDOC_SIZE CONFIG_STORAGE_SIZE
 
 //GLOBAL USAGE
 char globalBuffer[GLOBAL_BUFFER_AND_JSONDOC_SIZE];
@@ -159,17 +155,10 @@ void softwareReset()
 }
 
 //---------CONFIG---------
-bool configReadAndParseFromEEPROM(DynamicJsonDocument &configJSON, char *jsonBuffer, uint16_t jsonBufferSize)
+bool configReadAndParseFromEEPROM(DynamicJsonDocument &configJSON)
 {
-  uint16_t i = 0;
-  while (i < jsonBufferSize - 1 && EEPROM[i])
-  {
-    jsonBuffer[i] = EEPROM[i];
-    i++;
-  }
-  jsonBuffer[i] = 0;
-
-  DeserializationError jsonError = deserializeJson(configJSON, (const char *)jsonBuffer);
+  ConfigReader reader;
+  DeserializationError jsonError = deserializeJson(configJSON, reader);
   if (jsonError)
     Serial.println(F("JSON parsing failed"));
   return !jsonError;
@@ -242,12 +231,9 @@ void configReadSystemAndMQTT(DynamicJsonDocument &configJSON)
 
 void configSaveJsonToEEPROM(const char *json)
 {
-  uint16_t length = strlen(json);
-  for (uint16_t i = 0; i <= length; i++) //ending 0 included
-  {
-    EEPROM.update(i, json[i]);
-    wdt_reset(); //writing EEPROM is slow
-  }
+  ConfigWriter writer;
+  writer.write((const uint8_t *)json, strlen(json));
+  writer.end();
 }
 
 void configCreateHADevices(DynamicJsonDocument &configJSON)
@@ -679,7 +665,7 @@ void setup()
 
   //Load JSON from EEPROM
   Serial.println(F("[setup]Config JSON"));
-  if (configReadAndParseFromEEPROM(configJSON, globalBuffer, sizeof(globalBuffer)))
+  if (configReadAndParseFromEEPROM(configJSON))
   {
     configReadSystemAndMQTT(configJSON);
     Serial.println(F("[setup]Config JSON : OK\n"));
