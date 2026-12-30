@@ -365,6 +365,27 @@ bool webServerHandler(HttpRequest &request, Print &client)
   return handleWebRequest(request, client, context);
 }
 
+//---------SERIAL---------
+//Password of the web page is forgotten ? "reset password" received on Serial disables it until next restart
+void serialRun()
+{
+  static const char command[] PROGMEM = "reset password";
+  static uint8_t position = 0;
+
+  while (Serial.available())
+  {
+    char c = Serial.read();
+    if (c != (char)pgm_read_byte(command + position))
+      position = 0;
+    if (c == (char)pgm_read_byte(command + position) && ++position == sizeof(command) - 1)
+    {
+      position = 0;
+      config.system.password[0] = 0;
+      Serial.println(F("[Serial] Web password disabled until next restart, set a new one in the web page"));
+    }
+  }
+}
+
 //---------MQTT---------
 // Connect then Subscribe to MQTT
 bool mqttConnect()
@@ -565,6 +586,8 @@ void loop()
     Serial.println(F("[WebServer] New configuration saved, restart"));
     softwareReset();
   }
+
+  serialRun();
 
   //------------------------MQTT------------------------
   mqttRun();
