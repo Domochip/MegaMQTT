@@ -34,7 +34,23 @@ Have a look at Serial output of your Mega and go to default webpage using IP
 
 ## Set it up
 
-To configure your system, you need to provide it a configuration JSON file like this example : 
+Open the web page of your Mega (its IP is written on Serial output) :
+
+- **Devices** shows the state of your HADevices and controls them
+- **Configuration** changes the settings, and can export them to a file or import them
+
+The Mega restarts when a new configuration is saved. During this restart, outputs are off then Roller Shutters are closed completely.
+
+### Password
+
+There is no password by default : everybody on your network can use the web page. Set `Web password` in Configuration to protect it, then use `admin` as user name.  
+The Mega can't do HTTPS, so this password can be read by someone who is able to spy your network : don't use a password that you use elsewhere, and don't make the Mega reachable from Internet.
+
+Password forgotten ? Send `reset password` through Serial (115200 bauds), then set a new one in the web page before the next restart.
+
+### Configuration file
+
+The configuration is a JSON like this example (the one that you can export and import) : 
 
 ```json
 {
@@ -91,9 +107,24 @@ To configure your system, you need to provide it a configuration JSON file like 
 
 The configuration is checked before being saved, and refused with an explanation if something is wrong.  
 Limits :
-- 1535 characters maximum (spaces and line breaks are removed by the web page)
+- 1535 characters maximum (spaces and line breaks are not counted)
 - usable pins are 2 to 49, except 10 (others are used by Serial and Ethernet), and each pin can be used only once
 - `id` of each HADevice must be unique, without `/`, `+` or `#`
+
+Passwords are never given by the Mega : in an exported file they are replaced by `true`, which means "keep the current password" when the file is imported.
+
+### HTTP requests
+
+The web page uses these requests, which can also be used by scripts (with user `admin` if there is a password) :
+
+|Request|Description|
+|--|--|
+|GET /status|state of the system and of all HADevices|
+|POST /command|`{"id":"L0","command":"1"}` : same commands as MQTT|
+|GET /config|current configuration|
+|POST /config|check then save a new configuration, and restart|
+
+POST requests must have the header `Content-Type: application/json`.
 
 ## System
 
@@ -101,6 +132,7 @@ Limits :
 |--|--|--|
 |name|16 char|name of the mega to identify it only|
 |ip|Text|(optional) fix IP configuration (DHCP if empty or non existent)|
+|password|16 char|(optional) password of the web page|
 
 ## MQTT
 
