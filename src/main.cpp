@@ -555,15 +555,15 @@ void loop()
   bool timeCriticalOperationInProgress = runHADevices();
 
   //------------------------WEBSERVER------------------------
-  //if no time critical operation is in progress, then execute WebServer operation
+  //DHCP can take several seconds, so wait for the end of time critical operations
   if (!timeCriticalOperationInProgress)
-  {
     ethernetMaintain();
-    if (webServer.run())
-    {
-      Serial.println(F("[WebServer] New configuration saved, restart"));
-      softwareReset();
-    }
+
+  //web page remains usable during movement of shutters (needed to stop them)
+  if (webServer.run())
+  {
+    Serial.println(F("[WebServer] New configuration saved, restart"));
+    softwareReset();
   }
 
   //------------------------MQTT------------------------
