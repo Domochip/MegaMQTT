@@ -109,6 +109,12 @@ void PilotWire::onPublishRequested()
     publishState(String(_currentOrder).c_str());
 }
 
+void PilotWire::onStatusRequested(JsonObject status)
+{
+    status[F("type")] = F("PilotWire");
+    status[F("state")] = _currentOrder;
+}
+
 const char *PilotWire::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
 {
     if (index > 0)

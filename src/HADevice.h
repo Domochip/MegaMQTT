@@ -32,6 +32,8 @@ protected:
   virtual void onCommand(const uint8_t *payload, unsigned int length) {}
   //publish current state again (called after each connection to the broker)
   virtual void onPublishRequested() {}
+  //fill type and current state for the web page
+  virtual void onStatusRequested(JsonObject status) {}
 
 public:
   //rules used to check configuration
@@ -42,8 +44,11 @@ public:
   //return true if the message was for this device
   bool mqttCallback(const char *relevantPartOfTopic, const uint8_t *payload, unsigned int length);
   void publishCurrentState();
+  //same commands as MQTT, return false if this device doesn't accept commands
+  bool executeCommand(const uint8_t *payload, unsigned int length);
+  void getStatus(JsonObject status);
 
-  const char *getId() { return _id; }
+  const char *getId() const { return _id; }
   bool isInitialized() { return _initialized; }
 
   //Home Assistant discovery : describe an entity of this device ("~" is baseTopic/ID in topics)

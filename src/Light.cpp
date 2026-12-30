@@ -121,6 +121,12 @@ void Light::onPublishRequested()
     publishState((digitalRead(_pinLight) == (_invertOutput ? HIGH : LOW)) ? "0" : "1");
 }
 
+void Light::onStatusRequested(JsonObject status)
+{
+    status[F("type")] = F("Light");
+    status[F("state")] = digitalRead(_pinLight) == (_invertOutput ? HIGH : LOW) ? 0 : 1;
+}
+
 const char *Light::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
 {
     if (index > 0)

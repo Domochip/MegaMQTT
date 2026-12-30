@@ -105,57 +105,54 @@ bool DS18B20Bus::searchTempSensor(byte addr[])
     return false;
 }
 //------------------------------------------
+// Fill _sensors with sensors present on the bus
+void DS18B20Bus::listSensors()
+{
+    byte rom[8];
+    uint8_t count = 0;
+
+    _oneWire.reset_search();
+    while (count < 255 && searchTempSensor(rom))
+        count++;
+
+    if (count != _nbSensors)
+    {
+        free(_sensors);
+        _sensors = count ? (Sensor *)malloc(count * sizeof(Sensor)) : NULL;
+        _nbSensors = _sensors ? count : 0;
+    }
+
+    count = 0;
+    _oneWire.reset_search();
+    while (count < _nbSensors && searchTempSensor(rom))
+    {
+        memcpy(_sensors[count].rom, rom, sizeof(rom));
+        _sensors[count++].isValid = false;
+    }
+    _nbSensors = count;
+}
+//------------------------------------------
 // DS18X20 Read and Publish Temperatures from all sensors
 void DS18B20Bus::readAndPublishTemperatures()
 {
-    uint8_t nbROMCode = 0;
-    byte(*romCodes)[8] = NULL;
-
-    uint8_t romCode[8];
-
-    //list all romCodes
-    _oneWire.reset_search();
-    while (searchTempSensor(romCode))
-    {
-        //allocate memory
-        if (!romCodes)
-            romCodes = (byte(*)[8])malloc(++nbROMCode * 8 * sizeof(byte));
-        else
-        {
-            //make reallocation
-            byte(*newRomCodes)[8] = (byte(*)[8])realloc(romCodes, ++nbROMCode * 8 * sizeof(byte));
-            //if reallocation is successfull
-            if (newRomCodes != NULL)
-                romCodes = newRomCodes; //update romCodes pointer
-            else
-            {
-                //otherwise reallocation failed
-                free(romCodes); //free
-                return;         //and return
-            }
-        }
-
-        //copy the romCode
-        for (byte i = 0; i < 8; i++)
-        {
-            romCodes[nbROMCode - 1][i] = romCode[i];
-        }
-    }
+    listSensors();
 
     byte data[12]; //buffer that receive scratchpad
     char topic[sizeof(EventManager::Event::topic)];
     //now read all temperatures
-    for (byte i = 0; i < nbROMCode; i++)
+    for (uint8_t i = 0; i < _nbSensors; i++)
     {
+        byte *rom = _sensors[i].rom;
+
         //if read of scratchpad (3 try inside function)
-        if (readScratchPad(romCodes[i], data))
+        if (readScratchPad(rom, data))
         {
             // Convert the data to actual temperature
             // because the result is a 16 bit signed integer, it should
             // be stored to an "int16_t" type, which is always 16 bits
             // even when compiled on a 32 bit processor.
             int16_t raw = (data[1] << 8) | data[0];
-            if (romCodes[i][0] == 0x10)
+            if (rom[0] == 0x10)
             {                   //type S temp Sensor
                 raw = raw << 3; // 9 bit resolution default
                 if (data[7] == 0x10)
@@ -177,17 +174,28 @@ void DS18B20Bus::readAndPublishTemperatures()
                                     // default is 12 bit resolution, 750 ms conversion time
             }
 
+            _sensors[i].temperature = raw;
+            _sensors[i].isValid = true;
+
             //Send temperature through MQTT (final temperature is raw/16)
-            byte *rom = romCodes[i];
             snprintf_P(topic, sizeof(topic), PSTR("%s/temperatures/%02x%02x%02x%02x%02x%02x%02x%02x/temperature"), _id, rom[0], rom[1], rom[2], rom[3], rom[4], rom[5], rom[6], rom[7]);
             _evtMgr->addEvent(topic, String((float)raw / 16.0, 2).c_str());
         }
     }
+}
 
-    //now we need to free memory of romCodes
-
-    if (romCodes)
-        free(romCodes);
+void DS18B20Bus::onStatusRequested(JsonObject status)
+{
+    status[F("type")] = F("DS18B20Bus");
+    JsonObject temperatures = status.createNestedObject(F("temperatures"));
+    for (uint8_t i = 0; i < _nbSensors; i++)
+        if (_sensors[i].isValid)
+        {
+            char name[17];
+            byte *rom = _sensors[i].rom;
+            snprintf_P(name, sizeof(name), PSTR("%02x%02x%02x%02x%02x%02x%02x%02x"), rom[0], rom[1], rom[2], rom[3], rom[4], rom[5], rom[6], rom[7]);
+            temperatures[name] = _sensors[i].temperature / 16.0;
+        }
 }
 
 DS18B20Bus::DS18B20Bus(JsonVariant config, EventManager *evtMgr) : _oneWire(-1)

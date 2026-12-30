@@ -64,22 +64,7 @@ void RollerShutter::stop()
         digitalWrite(_pinRollerDir, (_invertOutput ? HIGH : LOW));
     }
 
-    switch (_isMoving)
-    {
-    case Up:
-        _currentPosition += ((float)(millis() - _movementStart)) / _travelTime / 10;
-        break;
-    case Down:
-        _currentPosition -= ((float)(millis() - _movementStart)) / _travelTime / 10;
-        break;
-    case No: //never occurs
-        break;
-    }
-
-    if (_currentPosition < 0.0)
-        _currentPosition = 0.0;
-    if (_currentPosition > 100.0)
-        _currentPosition = 100.0;
+    _currentPosition = getPosition();
 
     _lastMovement = _isMoving;
     _lastMovementEnd = millis();
@@ -93,6 +78,22 @@ void RollerShutter::stop()
 
     //Send new position through MQTT
     publishState(String(round(_currentPosition)).c_str());
+}
+
+float RollerShutter::getPosition()
+{
+    float position = _currentPosition;
+    if (_isMoving != No)
+    {
+        float distance = ((float)(millis() - _movementStart)) / _travelTime / 10;
+        position += _isMoving == Up ? distance : -distance;
+    }
+
+    if (position < 0.0)
+        return 0.0;
+    if (position > 100.0)
+        return 100.0;
+    return position;
 }
 
 bool RollerShutter::isReversePauseOver()
@@ -291,6 +292,16 @@ void RollerShutter::onPublishRequested()
     //otherwise position will be published at the end of the movement
     if (_ready && _isMoving == No)
         publishState(String(round(_currentPosition)).c_str());
+}
+
+void RollerShutter::onStatusRequested(JsonObject status)
+{
+    status[F("type")] = F("RollerShutter");
+    status[F("ready")] = _ready;
+    if (_ready) //position is unknown before
+        status[F("state")] = round(getPosition());
+    if (_isMoving != No)
+        status[F("moving")] = _isMoving == Up ? F("up") : F("down");
 }
 
 const char *RollerShutter::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])

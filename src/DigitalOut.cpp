@@ -90,6 +90,12 @@ void DigitalOut::onPublishRequested()
     publishState((digitalRead(_pinOut) == (_invertOutput ? HIGH : LOW)) ? "0" : "1");
 }
 
+void DigitalOut::onStatusRequested(JsonObject status)
+{
+    status[F("type")] = F("DigitalOut");
+    status[F("state")] = digitalRead(_pinOut) == (_invertOutput ? HIGH : LOW) ? 0 : 1;
+}
+
 const char *DigitalOut::describeEntity(uint8_t index, JsonObject entity, char (&subId)[17])
 {
     if (index > 0)

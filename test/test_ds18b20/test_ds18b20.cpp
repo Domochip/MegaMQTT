@@ -62,11 +62,44 @@ void test_no_command()
   TEST_ASSERT_FALSE(sendMessage(bus, "T2/command", "1"));
 }
 
+std::string statusOf(HADevice &device)
+{
+  DynamicJsonDocument doc(1024);
+  device.getStatus(doc.to<JsonObject>());
+  std::string json;
+  serializeJson(doc, json);
+  return json;
+}
+
+void test_status()
+{
+  addSensor(1, 20 * 16 + 4);
+  HADevice &bus = *createDevice<DS18B20Bus>("{\"id\":\"T3\",\"pin\":5}", evtMgr);
+  TEST_ASSERT_EQUAL_STRING("{\"id\":\"T3\",\"type\":\"DS18B20Bus\",\"temperatures\":{}}", statusOf(bus).c_str());
+
+  runFor(bus, 2000);
+  std::string rom1 = topicOf("", 0).substr(14, 16);
+  TEST_ASSERT_EQUAL_STRING(("{\"id\":\"T3\",\"type\":\"DS18B20Bus\",\"temperatures\":{\"" + rom1 + "\":20.25}}").c_str(), statusOf(bus).c_str());
+
+  //first sensor doesn't answer correctly anymore, and another one is added
+  OneWire::sensors[0].corrupted = true;
+  addSensor(2, -8);
+  std::string rom2 = topicOf("", 1).substr(14, 16);
+  runFor(bus, 60000);
+  TEST_ASSERT_EQUAL_STRING(("{\"id\":\"T3\",\"type\":\"DS18B20Bus\",\"temperatures\":{\"" + rom2 + "\":-0.5}}").c_str(), statusOf(bus).c_str());
+
+  //all are removed
+  OneWire::sensors.clear();
+  runFor(bus, 60000);
+  TEST_ASSERT_EQUAL_STRING("{\"id\":\"T3\",\"type\":\"DS18B20Bus\",\"temperatures\":{}}", statusOf(bus).c_str());
+}
+
 int main()
 {
   UNITY_BEGIN();
   RUN_TEST(test_publish_temperatures);
   RUN_TEST(test_corrupted_sensor_is_ignored);
   RUN_TEST(test_no_command);
+  RUN_TEST(test_status);
   return UNITY_END();
 }

@@ -22,6 +22,7 @@ class DigitalOut : public HADevice
   protected:
     void onCommand(const uint8_t *payload, unsigned int length) override;
     void onPublishRequested() override;
+  void onStatusRequested(JsonObject status) override;
 
   public:
     DigitalOut(JsonVariant config, EventManager *evtMgr);

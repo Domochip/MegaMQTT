@@ -108,3 +108,21 @@ void HADevice::publishCurrentState()
     if (_initialized)
         onPublishRequested();
 }
+
+bool HADevice::executeCommand(const uint8_t *payload, unsigned int length)
+{
+    if (!_initialized || !hasCommand())
+        return false;
+
+    onCommand(payload, length);
+    return true;
+}
+
+void HADevice::getStatus(JsonObject status)
+{
+    status[F("id")] = getId();
+    if (_initialized)
+        onStatusRequested(status);
+    else
+        status[F("error")] = true;
+}

@@ -17,6 +17,15 @@
 class DS18B20Bus : public HADevice
 {
   private:
+    struct Sensor
+    {
+        byte rom[8];
+        bool isValid; //last read succeeded
+        int16_t temperature; //1/16 °C
+    };
+    Sensor *_sensors = NULL; //sensors found at last read
+    uint8_t _nbSensors = 0;
+
     OneWire _oneWire;
     bool _convertInProgress = false;
     VerySimpleTimer _timer; //used for Convertion and Publish
@@ -26,11 +35,13 @@ class DS18B20Bus : public HADevice
     void copyScratchPad(byte addr[]);
     void setupTempSensors(); //Set sensor to 12bits resolution
     void startConvertT();
+    void listSensors();
     void readAndPublishTemperatures();
     bool searchTempSensor(byte addr[]); //find next temperature sensor on the bus
 
   protected:
     bool hasCommand() override { return false; }
+    void onStatusRequested(JsonObject status) override;
 
   public:
     DS18B20Bus(JsonVariant config, EventManager *evtMgr);

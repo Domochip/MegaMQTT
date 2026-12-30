@@ -50,6 +50,7 @@ private:
   void goDown();
   void goUp();
   void stop();
+  float getPosition(); //current position, even during a movement
   bool isReversePauseOver();
   void start(Movement movement, uint32_t duration);
   void goToPosition(uint8_t position);
@@ -58,6 +59,7 @@ private:
 protected:
   void onCommand(const uint8_t *payload, unsigned int length) override;
   void onPublishRequested() override;
+  void onStatusRequested(JsonObject status) override;
 
 public:
   RollerShutter(JsonVariant config, EventManager *evtMgr);
