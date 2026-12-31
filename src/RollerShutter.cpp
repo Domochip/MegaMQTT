@@ -222,7 +222,9 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
     //save veluxType
     _veluxType = veluxType;
 
-    //setup outputs
+    //setup outputs, relays off (level is set first, otherwise inverted relays would be on for a moment)
+    digitalWrite(_pinRollerDir, (_invertOutput ? HIGH : LOW));
+    digitalWrite(_pinRollerPower, (_invertOutput ? HIGH : LOW));
     pinMode(_pinRollerDir, OUTPUT);
     pinMode(_pinRollerPower, OUTPUT);
 
@@ -233,6 +235,9 @@ void RollerShutter::init(const char *id, uint8_t pinBtnUp, uint8_t pinBtnDown, u
 
     //Close completely the Roller to initialize position
     //Go Down during full travelTime, then we are Ready
+    //Shutter may have been going up just before the restart, so do the pause needed to reverse the movement
+    _lastMovement = Up;
+    _lastMovementEnd = millis();
     start(Down, 1000UL * _travelTime);
 }
 
@@ -341,15 +346,19 @@ bool RollerShutter::run()
         }
     }
 
-    if (!_ready)
-        return false; //While RollerShutter going to be ready, we don't need TimeCritical Operation
-
-    runButton(_btnUp, Up);
-    runButton(_btnDown, Down);
+    if (_ready)
+    {
+        runButton(_btnUp, Up);
+        runButton(_btnDown, Down);
+    }
 
     //start planned movement
     if (_nextMovement != No && isReversePauseOver())
         start(_nextMovement, _nextDuration);
+
+    //While RollerShutter going to be ready, we don't need TimeCritical Operation
+    if (!_ready)
+        return false;
 
     //if roller is moving (or is going to), we need to watch closely for buttons and timer end
     return _isMoving != No || _nextMovement != No;

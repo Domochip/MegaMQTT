@@ -83,6 +83,7 @@ void test_incorrect_requests()
 
 void test_status()
 {
+  runFor(*devices[2], 500); //pause before closing
   std::string answer = get("/status");
   ASSERT_TEXT("HTTP/1.1 200 OK", statusOf(answer));
   ASSERT_TEXT(R"({"system":{"name":"Mega \"1\"","version":"1.1","ip":"192.168.1.177","uptime":3,"mqtt":true},"devices":[)"
@@ -222,7 +223,7 @@ void test_config_size_limit()
 
 int main()
 {
-  board.now = 3000;
+  board.now = 2500;
   devices[0] = createDevice<DigitalOut>("{\"id\":\"D\\\"0\",\"pin\":2}", evtMgr);
   devices[2] = createDevice<RollerShutter>("{\"id\":\"VR0\",\"pins\":[3,4,5,6],\"travelTime\":10}", evtMgr);
 

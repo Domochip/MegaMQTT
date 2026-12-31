@@ -22,6 +22,11 @@ void press(HADevice &device, uint8_t pin, uint32_t duration)
 void test_closes_at_startup()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R0\",\"pins\":[2,3,4,5],\"travelTime\":10}", evtMgr);
+  //shutter may have been going up before the restart : pause before closing
+  TEST_ASSERT_EQUAL(LOW, board.level[5]);
+  runFor(rs, 499);
+  TEST_ASSERT_EQUAL(LOW, board.level[5]);
+  runFor(rs, 1);
   TEST_ASSERT_EQUAL(LOW, board.level[4]);  //down
   TEST_ASSERT_EQUAL(HIGH, board.level[5]); //power
   runFor(rs, 9900);
@@ -34,7 +39,7 @@ void test_closes_at_startup()
 void test_position_commands()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R1\",\"pins\":[6,7,8,9],\"travelTime\":10}", evtMgr);
-  runFor(rs, 10600);
+  runFor(rs, 11100);
   takeEvents(evtMgr);
 
   sendMessage(rs, "R1/command", "50");
@@ -73,6 +78,7 @@ void test_position_commands()
 void test_long_travel_time()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R2\",\"pins\":[22,23,24,25],\"travelTime\":120}", evtMgr);
+  runFor(rs, 500);
   runFor(rs, 119900);
   TEST_ASSERT_EQUAL(HIGH, board.level[25]);
   runFor(rs, 200);
@@ -89,7 +95,7 @@ void test_long_travel_time()
 void test_buttons()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R3\",\"pins\":[14,15,16,17],\"travelTime\":10}", evtMgr);
-  runFor(rs, 10600);
+  runFor(rs, 11100);
   takeEvents(evtMgr);
 
   press(rs, 14, 200); //short press : complete movement
@@ -113,6 +119,9 @@ void test_buttons()
 void test_velux_inverted()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R4\",\"pins\":[18,19,20,21],\"travelTime\":10,\"velux\":true,\"invert\":true}", evtMgr);
+  TEST_ASSERT_EQUAL(HIGH, board.level[20]); //both relays off during the pause
+  TEST_ASSERT_EQUAL(HIGH, board.level[21]);
+  runFor(rs, 500);
   TEST_ASSERT_EQUAL(HIGH, board.level[20]); //up relay off
   TEST_ASSERT_EQUAL(LOW, board.level[21]);  //down relay on
   runFor(rs, 10100);
@@ -128,7 +137,7 @@ void test_velux_inverted()
 void test_pause_before_reversing()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R5\",\"pins\":[26,27,28,29],\"travelTime\":10}", evtMgr);
-  runFor(rs, 10600);
+  runFor(rs, 11100);
   sendMessage(rs, "R5/command", "80");
   runFor(rs, 5000);
   takeEvents(evtMgr);
@@ -154,7 +163,7 @@ void test_pause_before_reversing()
 void test_button_cancels_planned_movement()
 {
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R6\",\"pins\":[30,31,32,33],\"travelTime\":10}", evtMgr);
-  runFor(rs, 10600);
+  runFor(rs, 11100);
   sendMessage(rs, "R6/command", "80");
   runFor(rs, 5000);
   sendMessage(rs, "R6/command", "20");
@@ -170,7 +179,7 @@ void test_command_during_startup()
   runFor(rs, 2000);
   sendMessage(rs, "R7/command", "70");
   sendMessage(rs, "R7/command", "30");
-  runFor(rs, 7900);
+  runFor(rs, 8400);
   TEST_ASSERT_EQUAL(HIGH, board.level[37]); //still closing
   TEST_ASSERT_EQUAL(LOW, board.level[36]);
   runFor(rs, 4000);
@@ -184,7 +193,7 @@ void test_stop_command()
   sendMessage(rs, "R8/command", "50");
   sendMessage(rs, "R8/command", "s"); //cancels 50 but not the closing done at startup
   TEST_ASSERT_EQUAL(HIGH, board.level[41]);
-  runFor(rs, 9600);
+  runFor(rs, 10100);
   TEST_ASSERT_EQUAL(LOW, board.level[41]);
   ASSERT_EVENTS("R8/state=0", evtMgr);
 
@@ -200,7 +209,7 @@ void test_publish_current_state()
   HADevice &rs = *createDevice<RollerShutter>("{\"id\":\"R9\",\"pins\":[42,43,44,45],\"travelTime\":10}", evtMgr);
   rs.publishCurrentState(); //position is not known yet
   ASSERT_EVENTS("", evtMgr);
-  runFor(rs, 10600);
+  runFor(rs, 11100);
   takeEvents(evtMgr);
   rs.publishCurrentState();
   ASSERT_EVENTS("R9/state=0", evtMgr);
