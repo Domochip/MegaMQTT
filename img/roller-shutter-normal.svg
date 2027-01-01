@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 510" width="920" height="510" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#222" role="img" aria-label="Mains goes through a two-pole circuit breaker. Live then goes through the power relay, then the direction relay sends it to the up or down wire of the motor">
+<title>Normal roller shutter wiring</title>
+<rect width="920" height="510" fill="#fff"/>
+<text x="30" y="34" text-anchor="start" fill="#222" font-size="18" font-weight="bold">Normal roller shutter (230 V motor with 4 wires)</text>
+<rect x="30" y="60" width="160" height="430" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="1.5"/>
+<text x="42" y="84" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Arduino Mega</text>
+<text x="180" y="155" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 25</text>
+<text x="42" y="155" text-anchor="start" fill="#222" font-size="12">Power</text>
+<text x="180" y="205" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 22</text>
+<text x="42" y="205" text-anchor="start" fill="#222" font-size="12">Up button</text>
+<text x="180" y="250" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 23</text>
+<text x="42" y="250" text-anchor="start" fill="#222" font-size="12">Down button</text>
+<text x="180" y="355" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 24</text>
+<text x="42" y="355" text-anchor="start" fill="#222" font-size="12">Direction</text>
+<text x="180" y="295" text-anchor="end" fill="#222" font-size="14">GND</text>
+<text x="180" y="483" text-anchor="end" fill="#222" font-size="14">GND</text>
+<path d="M190 200H248" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M292 200H330" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="250" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="290" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M250 189H290M270 189V181M262 181H278" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M190 245H248" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M292 245H330" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="250" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="290" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M250 234H290M270 234V226M262 226H278" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M330 200V290H190" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="330" cy="245" r="4" fill="#222"/>
+<rect x="400" y="60" width="252" height="430" rx="6" fill="#eef2f7" stroke="#222" stroke-width="1.5"/>
+<text x="412" y="78" text-anchor="start" fill="#222" font-size="13" font-weight="bold">Relay board</text>
+<path d="M190 150H420" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M190 350H420" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="235" y="436" width="110" height="54" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="290" y="459" text-anchor="middle" fill="#222" font-size="13">Relay supply</text>
+<text x="290" y="477" text-anchor="middle" fill="#222" font-size="12">(often 5 V)</text>
+<path d="M345 452H400" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M345 478H400" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M235 478H190" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="410" y="457" text-anchor="start" fill="#222" font-size="14">VCC</text>
+<text x="410" y="483" text-anchor="start" fill="#222" font-size="14">GND</text>
+<circle cx="190" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="290" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="478" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="400" cy="452" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="400" cy="478" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="420" y="85" width="220" height="130" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="432" y="104" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Power relay</text>
+<text x="432" y="155" text-anchor="start" fill="#222" font-size="14">IN</text>
+<circle cx="420" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="462" y="136" width="30" height="28" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M462 164L492 136" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M492 150H532" stroke="#222" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M532 150H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M532 150L572 110" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M570 110H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M576 190H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="532" cy="150" r="3.5" fill="#222"/>
+<circle cx="572" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="572" cy="110" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="104" text-anchor="end" fill="#222" font-size="12">NC</text>
+<circle cx="640" cy="110" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="144" text-anchor="end" fill="#222" font-size="12">COM</text>
+<circle cx="640" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="184" text-anchor="end" fill="#222" font-size="12">NO</text>
+<circle cx="640" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="420" y="285" width="220" height="130" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="432" y="304" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Direction relay</text>
+<text x="432" y="355" text-anchor="start" fill="#222" font-size="14">IN</text>
+<circle cx="420" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="462" y="336" width="30" height="28" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M462 364L492 336" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M492 350H532" stroke="#222" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M532 350H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M532 350L572 310" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M570 310H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M576 390H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="532" cy="350" r="3.5" fill="#222"/>
+<circle cx="572" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="572" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="304" text-anchor="end" fill="#222" font-size="12">NC</text>
+<circle cx="640" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="344" text-anchor="end" fill="#222" font-size="12">COM</text>
+<circle cx="640" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="384" text-anchor="end" fill="#222" font-size="12">NO</text>
+<circle cx="640" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="740" y="12" width="150" height="44" rx="6" fill="#fff4e5" stroke="#222" stroke-width="1.5"/>
+<text x="815" y="29" text-anchor="middle" fill="#222" font-size="14" font-weight="bold">230 V mains</text>
+<path d="M760 56V76" fill="none" stroke="#8a4b1f" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M805 56V76" fill="none" stroke="#1d5fc4" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="738" y="76" width="90" height="60" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M760 76V90M760 136V122L749 92" fill="none" stroke="#8a4b1f" stroke-width="2" stroke-linejoin="round"/>
+<path d="M756 86L764 94M764 86L756 94" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M805 76V90M805 136V122L794 92" fill="none" stroke="#1d5fc4" stroke-width="2" stroke-linejoin="round"/>
+<path d="M801 86L809 94M809 86L801 94" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M754 107H799" stroke="#222" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="730" y="101" text-anchor="end" fill="#222" font-size="14" font-weight="bold">Circuit</text>
+<text x="730" y="118" text-anchor="end" fill="#222" font-size="14" font-weight="bold">breaker</text>
+<path d="M760 136V150H640" fill="none" stroke="#8a4b1f" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M640 190H690V302A8 8 0 0 1 690 318V350H640" fill="none" stroke="#8a4b1f" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="740" y="275" width="150" height="150" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="1.5"/>
+<text x="815" y="355" text-anchor="middle" fill="#222" font-size="16" font-weight="bold">Motor</text>
+<path d="M640 310H740" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M640 390H740" fill="none" stroke="#c2570c" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="752" y="315" text-anchor="start" fill="#0f766e" font-size="14" font-weight="bold">Down</text>
+<text x="752" y="395" text-anchor="start" fill="#c2570c" font-size="14" font-weight="bold">Up</text>
+<path d="M805 136V275" fill="none" stroke="#1d5fc4" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M865 56V275" fill="none" stroke="#2e8b3d" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M865 56V275" stroke="#f2d024" stroke-width="2.5" stroke-dasharray="7 7"/>
+<text x="760" y="49" text-anchor="middle" fill="#8a4b1f" font-size="13" font-weight="bold">L</text>
+<text x="805" y="49" text-anchor="middle" fill="#1d5fc4" font-size="13" font-weight="bold">N</text>
+<text x="805" y="295" text-anchor="middle" fill="#1d5fc4" font-size="14" font-weight="bold">N</text>
+<text x="865" y="49" text-anchor="middle" fill="#2e8b3d" font-size="13" font-weight="bold">PE</text>
+<text x="865" y="295" text-anchor="middle" fill="#2e8b3d" font-size="14" font-weight="bold">PE</text>
+<circle cx="760" cy="56" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="805" cy="56" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="865" cy="56" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="760" cy="76" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="805" cy="76" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="760" cy="136" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="805" cy="136" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="805" cy="275" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="865" cy="275" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="740" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="740" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+</svg>

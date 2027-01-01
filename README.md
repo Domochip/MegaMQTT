@@ -221,7 +221,34 @@ MQTT subscribtion :
 At startup, the Roller Shutter is closed completely to know its position. A command received meanwhile is executed just after.  
 To protect the motor, there is a pause of 0.5 second before reversing the movement, and before the closing done at startup.
 
-TODO : electric diagrams for normal and velux Roller Shutter
+#### Wiring
+
+**Mains voltage is dangerous : switch off the circuit breaker before any work, and ask an electrician if you are not sure.**
+
+Diagrams use the pins of the configuration example, and show relays when they are off. Buttons are connected between their pin and GND, without resistor.  
+If relays of your board are on when their input is LOW (common on boards with optocouplers), set `invert` to true.
+
+Normal Roller Shutter : the Power relay feeds the motor, the Direction relay chooses the up or down wire, so both can never be fed together. The motor must have its own limit switches.
+
+![Normal Roller Shutter wiring](img/roller-shutter-normal.svg)
+
+|Movement|Power relay|Direction relay|
+|--|--|--|
+|up|on|on|
+|down|on|off|
+|stopped|off|on or off|
+
+Velux Roller Shutter : direction is given by the polarity of the 24V DC supply. If the shutter moves the wrong way, swap the 2 wires of the motor.
+
+![Velux Roller Shutter wiring](img/roller-shutter-velux.svg)
+
+|Movement|Up relay|Down relay|Wire 1|Wire 2|
+|--|--|--|--|--|
+|up|on|off|+24V|0V|
+|down|off|on|0V|+24V|
+|stopped|off|off|0V|0V|
+
+This wiring is for the SML model (about 1A per motor) and is not supported by Velux. A shutter already paired with a Velux control unit (KUX) may ignore the polarity until it is reset to factory settings.
 
 ### DS18B20Bus
 

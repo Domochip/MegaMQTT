@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 510" width="950" height="510" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#222" role="img" aria-label="Each motor wire is connected to 0 V at rest. The up relay or the down relay connects one of them to +24 V, so the polarity gives the direction">
+<title>Velux roller shutter wiring</title>
+<rect width="950" height="510" fill="#fff"/>
+<text x="30" y="34" text-anchor="start" fill="#222" font-size="18" font-weight="bold">Velux roller shutter (24 V DC motor with 2 wires)</text>
+<rect x="30" y="60" width="160" height="430" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="1.5"/>
+<text x="42" y="84" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Arduino Mega</text>
+<text x="180" y="155" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 28</text>
+<text x="42" y="155" text-anchor="start" fill="#222" font-size="12">Roller Up</text>
+<text x="180" y="205" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 26</text>
+<text x="42" y="205" text-anchor="start" fill="#222" font-size="12">Up button</text>
+<text x="180" y="250" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 27</text>
+<text x="42" y="250" text-anchor="start" fill="#222" font-size="12">Down button</text>
+<text x="180" y="355" text-anchor="end" fill="#222" font-size="14" font-weight="bold">pin 29</text>
+<text x="42" y="355" text-anchor="start" fill="#222" font-size="12">Roller Down</text>
+<text x="180" y="295" text-anchor="end" fill="#222" font-size="14">GND</text>
+<text x="180" y="483" text-anchor="end" fill="#222" font-size="14">GND</text>
+<path d="M190 200H248" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M292 200H330" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="250" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="290" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M250 189H290M270 189V181M262 181H278" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M190 245H248" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M292 245H330" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="250" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="290" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M250 234H290M270 234V226M262 226H278" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M330 200V290H190" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="330" cy="245" r="4" fill="#222"/>
+<rect x="400" y="60" width="252" height="430" rx="6" fill="#eef2f7" stroke="#222" stroke-width="1.5"/>
+<text x="412" y="78" text-anchor="start" fill="#222" font-size="13" font-weight="bold">Relay board</text>
+<path d="M190 150H420" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M190 350H420" fill="none" stroke="#6b21a8" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="235" y="436" width="110" height="54" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="290" y="459" text-anchor="middle" fill="#222" font-size="13">Relay supply</text>
+<text x="290" y="477" text-anchor="middle" fill="#222" font-size="12">(often 5 V)</text>
+<path d="M345 452H400" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M345 478H400" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M235 478H190" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="410" y="457" text-anchor="start" fill="#222" font-size="14">VCC</text>
+<text x="410" y="483" text-anchor="start" fill="#222" font-size="14">GND</text>
+<circle cx="190" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="200" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="245" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="290" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="190" cy="478" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="400" cy="452" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="400" cy="478" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="420" y="85" width="220" height="130" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="432" y="104" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Up relay</text>
+<text x="432" y="155" text-anchor="start" fill="#222" font-size="14">IN</text>
+<circle cx="420" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="462" y="136" width="30" height="28" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M462 164L492 136" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M492 150H532" stroke="#222" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M532 150H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M532 150L572 110" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M570 110H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M576 190H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="532" cy="150" r="3.5" fill="#222"/>
+<circle cx="572" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="572" cy="110" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="104" text-anchor="end" fill="#222" font-size="12">NC</text>
+<circle cx="640" cy="110" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="144" text-anchor="end" fill="#222" font-size="12">COM</text>
+<circle cx="640" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="184" text-anchor="end" fill="#222" font-size="12">NO</text>
+<circle cx="640" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="420" y="285" width="220" height="130" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="432" y="304" text-anchor="start" fill="#222" font-size="14" font-weight="bold">Down relay</text>
+<text x="432" y="355" text-anchor="start" fill="#222" font-size="14">IN</text>
+<circle cx="420" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="462" y="336" width="30" height="28" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<path d="M462 364L492 336" fill="none" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M492 350H532" stroke="#222" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M532 350H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M532 350L572 310" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M570 310H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<path d="M576 390H640" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="532" cy="350" r="3.5" fill="#222"/>
+<circle cx="572" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="572" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="304" text-anchor="end" fill="#222" font-size="12">NC</text>
+<circle cx="640" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="344" text-anchor="end" fill="#222" font-size="12">COM</text>
+<circle cx="640" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628" y="384" text-anchor="end" fill="#222" font-size="12">NO</text>
+<circle cx="640" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="660" y="12" width="150" height="44" rx="6" fill="#fff4e5" stroke="#222" stroke-width="1.5"/>
+<text x="735" y="29" text-anchor="middle" fill="#222" font-size="14" font-weight="bold">24 V DC supply</text>
+<path d="M680 56V142A8 8 0 0 1 680 158V182A8 8 0 0 1 680 198V310H640" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M640 110H680" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="680" cy="110" r="4" fill="#222"/>
+<path d="M720 56V142A8 8 0 0 1 720 158V342A8 8 0 0 1 720 358V390H640" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M640 190H720" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="720" cy="190" r="4" fill="#c62828"/>
+<path d="M640 150H765V235H800" fill="none" stroke="#c2570c" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M640 350H765V275H800" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="680" y="49" text-anchor="middle" fill="#222" font-size="13" font-weight="bold">0 V</text>
+<text x="720" y="49" text-anchor="middle" fill="#c62828" font-size="16" font-weight="bold">+</text>
+<rect x="800" y="195" width="120" height="110" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="1.5"/>
+<text x="860" y="217" text-anchor="middle" fill="#222" font-size="16" font-weight="bold">Motor</text>
+<text x="812" y="240" text-anchor="start" fill="#c2570c" font-size="14" font-weight="bold">Wire 1</text>
+<text x="812" y="280" text-anchor="start" fill="#0f766e" font-size="14" font-weight="bold">Wire 2</text>
+<circle cx="680" cy="56" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="720" cy="56" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="800" cy="235" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="800" cy="275" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="110" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="150" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="190" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="310" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="350" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="640" cy="390" r="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+</svg>
