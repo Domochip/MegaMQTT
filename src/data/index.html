@@ -98,7 +98,7 @@ async function request(url, body, timeout = 8000) {
 }
 
 //---------DEVICES---------
-const cards = {}; //by id
+const cards = {}; //by position and id : an old configuration may contain the same id several times
 const ORDERS = [['Arrêt', 0, 10], ['Hors gel', 20, 20], ['Eco', 50, 50], ['Confort', 99, 99]]; //name, command, last order
 let polling = false, pollTimer;
 
@@ -178,15 +178,16 @@ function refresh(status) {
     $('info').className = '';
     $('info').textContent = `MQTT ${s.mqtt ? 'connected' : 'not connected'} · ${s.ip} · version ${s.version} · running for ${Math.floor(minutes / 1440)}d ${Math.floor(minutes / 60) % 24}h ${minutes % 60}m`;
 
-    for (const d of status.devices) {
-        if (!cards[d.id]) {
+    status.devices.forEach((d, i) => {
+        const key = i + '/' + d.id;
+        if (!cards[key]) {
             const state = el('span', {className: 'soft'});
             const [content, update] = d.error ? [[], () => 'Not started: check its configuration'] : builders[d.type](d.id);
-            cards[d.id] = {state, update};
+            cards[key] = {state, update};
             $('devices').append(el('div', {className: 'card'}, el('div', {className: 'row head'}, el('h3', {textContent: d.id}), state), ...content));
         }
-        cards[d.id].state.textContent = cards[d.id].update(d);
-    }
+        cards[key].state.textContent = cards[key].update(d);
+    });
     if (!status.devices.length)
         $('devices').replaceChildren(el('p', {textContent: 'No device yet. Add them in Configuration.'}));
 }
