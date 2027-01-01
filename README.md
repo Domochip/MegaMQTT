@@ -256,7 +256,7 @@ JSON requirements :
 
 |ID|Type/Size|Description|
 |--|--|--|
-|type|fixed value|Light|
+|type|fixed value|DS18B20Bus|
 |id|16 char|unique identifier of this HADevice|
 |pin|1 integer|pin number of the OneWire bus|
 
@@ -274,7 +274,7 @@ JSON requirements :
 
 |ID|Type/Size|Description|
 |--|--|--|
-|type|fixed value|Light|
+|type|fixed value|PilotWire|
 |id|16 char|unique identifier of this HADevice|
 |pins|2 integers|array of pin numbers : [Positive relay,Negative relay]|
 |invert|boolean|(optional) true to invert output|
@@ -297,7 +297,7 @@ JSON requirements :
 
 |ID|Type/Size|Description|
 |--|--|--|
-|type|fixed value|Light|
+|type|fixed value|DigitalOut|
 |id|16 char|unique identifier of this HADevice|
 |pin|1 integer|pin number of the output to control|
 |invert|boolean|(optional) true to invert output|
